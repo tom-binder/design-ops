@@ -1,0 +1,36 @@
+---
+name: dops-retro
+description: "Project retrospective for design-ops: evaluates the designer's feedback (inbox, conversation) and all review rounds of a project with numbers, finds causes and repeat offenders, derives measures for the system and checks the effect of earlier measures. Use for \"retro\", \"retrospective\", \"project wrap-up\", \"feedback on the system\", \"Retro\", \"Projektabschluss\", \"Feedback zum System\"."
+---
+
+# dops-retro – project retrospective
+
+## Goal
+Experience becomes an **evidenced** system improvement. Not a list of impressions, but numbers → causes → measures → effectiveness check.
+
+## Load
+**Language:** resolve with `python3 "$DOPS_HOME/bin/dops-config.py" show` — system files (skills, `knowledge/`, `AGENTS.md`) in English; FB files, RETRO files and chat in the user's language (`chat_language`); `CHANGELOG.md` in English; identifiers per `$DOPS_HOME/knowledge/identifiers.md`.
+**Prerequisites:** `python3 "$DOPS_HOME/bin/dops-doctor.py" --skill dops-retro` – if something is missing, ask the designer and only after consent run `--fix --only <id> --yes` (AGENTS.md → Prerequisites).
+1. `$DOPS_HOME/feedback/README.md`, `inbox.md`, open `FB-*.md` (status ≠ effective), latest `RETRO-*.md`
+2. Project: `STATUS.md` (log), `reviews/R*.md`, all `reviews/*-comments*.json` (older projects: `*-kommentare*.json`), `docs/decisions/` (count, origin)
+3. `$DOPS_HOME/CHANGELOG.md` (which measures since the last retro)
+
+## Procedure
+1. **Take in feedback:** save the designer's statements (conversation + inbox) verbatim → `FB-<nnn>-<project>.md`, one point per criticism, ID `FB-<nnn>.<k>`. Empty the inbox afterwards.
+2. **Deduplicate comments:** merge all JSON exports, thread IDs only once; separate the designer's root comments from `[AI-…]` (older exports: `[KI-…]`).
+3. **Classify by cause** (not by prefix) – codes:
+   A execution error (alignment, spacing, line, overlap, rendering) · B component API · C missing states/edge cases · D design judgement · E content/wording/data · F presentation · G concept/logic.
+   When unclear, read the context (element, reply); note borderline cases in the table.
+4. **Find repeat offenders:** same error class ≥ 2× → indicates missing verification or a fix outside the main component.
+5. **Metrics:** rounds, threads, shares per code, repeat offenders, DDRs.
+5a. **Cost alongside quality:** `python3 "$DOPS_HOME/bin/dops-time.py"` in the project → hours per phase (wall clock / active), plan vs. actual from `STATUS.md`, hours per review round, comments per hour. If `zeit.log` is missing: estimate the duration from the log and mark it as an estimate.
+5b. **Rule audit:** `python3 "$DOPS_HOME/bin/rule-audit.py" --projekt <project> [--projekt <previous project>]` → propose candidates with a citation in a second project for **promotion** (remove `[Candidate]`); present rules never cited across two projects as **removal candidates**; report duplicates and load-weight warnings.
+6. **Effectiveness of earlier measures:** for each measure of the last retro check the target metric (e.g. "A < 5 %") → FB status effective or needs sharpening.
+7. **Derive measures:** exactly one measure per cause with its location in the system (skill, rubric, template, script, house principle). Priority: **measure instead of admonish** (script/check before text rule). Recurring design judgements (D) as a house principle with **`[Candidate]`** (rule budget: regular only with evidence from ≥ 2 projects).
+8. **Present to the designer:** metrics + list of measures, obtain approval – open questions and measure variants as an interactive questionnaire (questionnaire tool, recommendation first). Only then implement.
+9. **Implement** (after approval): bump the version, CHANGELOG with FB-IDs, FB status "Measure implemented (version)".
+
+## Result
+- `feedback/FB-<nnn>-<project>.md` (the designer's statements, status per point)
+- `feedback/RETRO-<nnn>-<project>.md` (metrics, **cost per phase**, classification, repeat offenders, rule audit, measures, target metrics for the next project)
+- Before commit: `python3 "$DOPS_HOME/bin/check-md.py" --fix "$DOPS_HOME"`

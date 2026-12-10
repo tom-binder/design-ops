@@ -1,0 +1,58 @@
+#!/bin/zsh
+# design-ops: start the AI agent in the project folder (tool-neutral FB-011, messages in docs_language FB-013).
+# Tool: env DOPS_AGENT, else ~/.config/design-ops/agent (dops-config.py set agent …), else „claude“.
+#   claude          Claude Code – Prompt wird direkt übergeben
+#   agy             Antigravity CLI – Prompt in die Zwischenablage, dann einfügen
+#   app:<App-Name>  IDE/App öffnen, z. B. app:Antigravity, app:Cursor – Prompt in die Zwischenablage
+#   <befehl>        jede andere Agenten-CLI (gemini, codex …) – Prompt in die Zwischenablage
+# Choose the tool permanently:  python3 "$DOPS_HOME/bin/dops-config.py" set agent agy
+# Liegt prompts/next.md vor, wird er archiviert als
+#   prompts/done/JJJJMMTT-HHMM_<titel-slug>.md   (Titel = erste nicht-leere Zeile des Prompts)
+# und als erster Prompt übergeben. Nutzung: dops-start [Projektordner]   (Standard: aktueller Ordner)
+# In Projekten (STATUS.md vorhanden) wird der Start in zeit.log vermerkt (bin/dops-time.py, FB-006.5).
+BIN="${0:A:h}"   # before cd (relative call)
+L="$(python3 "$BIN/dops-config.py" get docs_language 2>/dev/null)"
+msg() { [[ "$L" == de* ]] && echo "$2" || echo "$1"; }   # English / German (FB-013)
+cd "${1:-$PWD}" || exit 1
+AGENT="${DOPS_AGENT:-$(cat ~/.config/design-ops/agent 2>/dev/null)}"; AGENT="${AGENT:-claude}"
+if [[ "$AGENT" == app:* ]]; then
+  APP="${AGENT#app:}"; open -Ra "$APP" 2>/dev/null || { msg "App „$APP“ not found." "App „$APP“ nicht gefunden."; exit 1; }
+else
+  command -v "$AGENT" >/dev/null 2>&1 || { msg "Agent „$AGENT“ not in PATH (DOPS_AGENT or dops-config.py set agent …)." "Agent „$AGENT“ nicht im PATH (DOPS_AGENT bzw. dops-config.py set agent …)."; exit 1; }
+fi
+# Agent starten; $1 = Prompt-Datei oder leer
+run() {
+  if [[ "$AGENT" == claude ]]; then
+    [[ -n "$1" ]] && exec claude "$(<"$1")" || exec claude
+  fi
+  if [[ -n "$1" ]]; then pbcopy < "$1"; msg "Prompt is on the clipboard – paste it into the agent (⌘V)." "Prompt liegt in der Zwischenablage – im Agenten einfügen (⌘V)."; fi
+  if [[ "$AGENT" == app:* ]]; then open -a "${AGENT#app:}" "$PWD"; exit 0; fi
+  exec "$AGENT"
+}
+P="prompts/next.md"
+TIME="$BIN/dops-time.py"
+logstart() { [[ -f STATUS.md ]] && python3 "$TIME" start "$1"; }
+# Voraussetzungen (FB-012): höchstens einmal je 24 h; fragt vor MCP-/Plugin-Installation, still wenn alles da ist
+DOPS_AGENT="$AGENT" python3 "$BIN/dops-doctor.py" --start || msg "Note: prerequisites incomplete (see above) – starting anyway." "Hinweis: Voraussetzungen unvollständig (siehe oben) – Start trotzdem."
+if [[ -s "$P" ]]; then
+  slug=$(python3 - "$P" <<'PY'
+import re, sys, unicodedata
+t = next((l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip() and not l.startswith("---")), "prompt")
+t = t.lstrip("# ").lower()
+for a, b in (("ä","ae"),("ö","oe"),("ü","ue"),("ß","ss")): t = t.replace(a, b)
+t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
+t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+print(t[:60].rstrip("-") or "prompt")
+PY
+)
+  mkdir -p prompts/done
+  DONE="prompts/done/$(date +%Y%m%d-%H%M)_${slug}.md"
+  mv "$P" "$DONE"
+  msg "Project: ${PWD:t} · agent: $AGENT · prompt: $DONE" "Projekt: ${PWD:t} · Agent: $AGENT · Prompt: $DONE"
+  logstart "$(grep -m1 -v '^[[:space:]]*$' "$DONE" | sed 's/^# *//')"
+  run "$DONE"
+else
+  msg "Project: ${PWD:t} · agent: $AGENT · no prompt in $P – starting without prompt." "Projekt: ${PWD:t} · Agent: $AGENT · kein Prompt in $P – Start ohne Prompt."
+  logstart "ohne Prompt"
+  run ""
+fi

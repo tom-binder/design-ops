@@ -1,0 +1,10 @@
+#!/bin/zsh
+# design-ops: capture process feedback without interrupting the flow.
+# Usage: dops-feedback "note"   → appends to $DOPS_HOME/feedback/inbox.md (project = git repo name of the current folder)
+L="$(python3 "${0:A:h}/dops-config.py" get chat_language 2>/dev/null)"
+msg() { [[ "$L" == de* ]] && echo "$2" || echo "$1"; }
+[[ -z "$1" ]] && { msg 'Usage: dops-feedback "note"' 'Nutzung: dops-feedback "Notiz"'; exit 1; }
+root="${0:A:h:h}"
+proj=$(git rev-parse --show-toplevel 2>/dev/null); proj=${proj:t}; [[ -z "$proj" ]] && proj="–"
+print -r -- "- $(date '+%Y-%m-%d %H:%M') · $proj · $*" >> "$root/feedback/inbox.md"
+msg "Feedback noted ($proj)." "Feedback notiert ($proj)."

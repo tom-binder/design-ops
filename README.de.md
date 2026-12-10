@@ -1,0 +1,162 @@
+# design-ops
+
+KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
+Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
+
+**Version:** 1.1.0 · **Stand:** 10.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+
+---
+
+## Prinzipien
+
+1. **Artefakt pro Phase.** Jede Phase endet mit einem Dokument, das den Stand so beschreibt, dass eine frische KI-Session ohne Vorwissen weiterarbeiten kann.
+2. **Repo ist die Quelle.** Chat-Verläufe sind flüchtig. Was nicht im Repo steht, existiert nicht.
+3. **Referenzieren statt duplizieren.** Handoffs verweisen auf PRD, CONTEXT, DDRs per Pfad – sie kopieren keine Inhalte.
+4. **Eine Denkphase, ein Kontextfenster.** Phase 1–3 laufen in einer ununterbrochenen Session. Erst nach den Slices wird geleert (Handoff #1).
+5. **Eine Session pro Slice.** In der Ausführung (Phase 6) bekommt jeder Slice eine frische Session mit PRD + Slice-Datei.
+6. **Struktur vor Styling.** IA und Flows vor Visual Design.
+7. **Alles ist Komponente (Atomic Design).** Screens sind Komponenten; Präsentation und Prototyp nutzen Instanzen. Struktur wächst in **zwei Ausbaustufen**: flach bis zum Freeze (Tokens, Atoms, Molecules, Screens mit Auto Layout, höchstens 3 Instanz-Ebenen), voll danach (Organisms, Templates, Slots). Breiten folgen Container oder Inhalt (FILL/HUG). Soll-Struktur: `knowledge/rubrics/component-architecture.md`.
+8. **DESIGN.md ist Quelle, Figma ist abgeleitet.** Tokens fließen DESIGN.md → Figma-Variablen, nie umgekehrt (Drift-Schutz).
+9. **Markdown sauber halten:** Leerzeile vor jeder Tabelle; Frontmatter ist valides YAML – geprüft mit `bin/check-md.py` vor jedem Commit. String-Werte mit Doppelpunkt, Komma oder Sonderzeichen immer in Anführungszeichen (Obsidian/Dataview brechen sonst).
+10. **Entscheidungen sind sichtbar.** Jede nicht-triviale Design-Entscheidung → Design Decision Record (DDR).
+11. **System und Projekt getrennt.** Projekt-Spezifika gehören ins Projekt-Repo. Verbesserungen am Prozess wandern per Commit + CHANGELOG zurück nach `design-ops`.
+12. **Entscheidungen als Fragebogen.** Stehen zwei oder mehr Entscheidungen an (Triage, Maßnahmen, Varianten, offene Fragen), fragt der Agent sie automatisch als interaktiven Fragebogen ab (Fragebogen-Werkzeug des Agenten, siehe „KI-Werkzeuge“: je Runde bis 4 Fragen mit 2–4 Optionen, Empfehlung zuerst mit „(empfohlen)“, Freitext immer möglich; mehr Punkte → mehrere Runden). Nicht beantwortete Punkte entscheidet der Agent nicht selbst – er fragt nach oder führt sie als offen. Ohne Fragebogen-Werkzeug: nummerierte Liste, je Punkt eine Empfehlung.
+13. **Sicherungspunkte.** Git-Commit im Projekt **am Phasenende** (Titel „Phase <n>: …“; Phase 7 beim Design-Freeze) – im System `design-ops` je Version. In Figma eine **benannte Version** am Ende jeder Session, die Figma geändert hat, und als „vorher“-Version vor großen Umbauten (`bin/figma-save-version.js`, Titel „<Phase/Runde> · <Kurz>“, Beschreibung mit letztem Commit); Titel in der Log-Zeile von `STATUS.md`. Entfernte Sicherung: das System in einem privaten GitHub-Repo (je Version gepusht) plus eine bereinigte öffentliche Fassung (`bin/dops-export-public.py`); Projekte optional in einem privaten Repo (`dops-grill` fragt), Push nach jedem Phasen-Commit.
+14. **Sprachneutral.** Was die KI liest, ist Englisch (Skills, `AGENTS.md`, Wissensbasis); Chat, Projekt-Dokumente, Figma-Texte und Skriptausgaben sind in der eingestellten Sprache (`bin/dops-config.py`: Systemsprache → `~/.config/design-ops/config` → Projekt `STATUS.md` → `language`). Kennungen, die Skripte lesen, sind englisch und fest; deutsche Namen bleiben als Alias gültig – `knowledge/identifiers.md`.
+
+---
+
+## Phasenmodell
+
+| Phase | Ziel | Artefakt(e) | Skills |
+|---|---|---|---|
+| 0 Setup | Projekt aus Template erzeugen | `AGENTS.md`, `STATUS.md` | `new-project.sh` |
+| 1 Discovery | (optional zuerst Desk-Research: Domäne, Anbieter, Standard-Funktionen, Suchabsichten, Screens) · Scope, Zielgruppe, Rollen, Domäne klären | `docs/research/`, `docs/01-brief.md`, `docs/CONTEXT.md`, `docs/01-personas.md` | **`dops-research`**, `dops-grill`, `design:user-research` |
+| 2 Produktdefinition | Anforderungen, Plattform, Rollen-/Rechte-Matrix, Statusmodell | `docs/02-prd.md` | `dops-grill` (Fortsetzung), `product-management:write-spec` |
+| 3 Flows & Slices | User-Flows, IA, priorisierte vertikale Slices | `docs/03-flows.md`, `docs/stories/S*.md` | `dops-slices` |
+| ↳ Handoff #1 | Kontext leeren | `handoffs/H1-*.md` | `dops-handoff` |
+| 3b Struktur (Low-Fi) – nur Arbeitsweg `lofi-hifi` | Wireframes in Graustufen mit echten Begriffen, Auto Layout und Komponenten; Screens als Komponenten-Sets mit allen Zuständen, Flows als Schrittfolgen; Runden L1, L2 (Kritik ohne Stil-Regeln); Übergang zu Hi-Fi **ohne Neubau** (gleiche Komponenten-Namen und Variablen-Rollen) | Figma „Wireframe-Kit“, „Screens“, „Flows“; `reviews/L<n>.md` | **`dops-wireframe`**, `figma-wireframe-kit.js`, `figma-state-coverage.js`, `dops-critique` (Umfang `lofi`) → `dops-review` |
+| 4 Visual Foundation | **Moodboard** (eigene Referenzen oder im Dialog entwickelt mit KI-Recherche, Screenshots, Figma-Moodboard) → Stilanalyse → Werte, Farben, Typo, Spacing, Effekte, Komponenten-Regeln | `docs/moodboard/`, `docs/DESIGN.md`, `docs/tokens.json` | **`dops-moodboard`**, `frontend-design`, `design:design-system` |
+| 5 Content | UX-Copy, Beispieldaten, Bildsprache | `docs/05-content.md` | `design:ux-copy` |
+| 5b Komponenten-API | Für jede Komponente Properties, Varianten, Slots, Variablen, Zustände festlegen – **vor** dem Bau; Freigabe durch Designer | `docs/DESIGN.md` → Komponenten-API | `rubrics/component-architecture.md` |
+| 6 Screens | Komponenten **nach API** bauen, dann Screens durch Konfiguration – **Ausbaustufe 1**: Tokens → Atoms → Molecules → (gemeinsame Organisms ohne Slots) → Pages (Screens als Komponenten-Sets, Auto Layout, Breiten FILL/HUG); Organisms, Templates und Slots erst in Stufe 2 nach dem Freeze | Figma-Library, Seite „Screens", Slice-Seiten mit Instanzen | `figma-use`, `figma-generate-library`, `figma-generate-design` |
+| 7 Refinement | Runden R1, R2 …: unabhängige Kritik gegen Rubriken + Doku, Designer-Kommentare, Triage, Umsetzung, Doku nachziehen | `reviews/R<n>-befunde.md`, `reviews/R<n>.md`, aktualisierte Stories/DDRs | `dops-critique` (Prüfer, eigene Session) → `dops-review` (Umsetzer, eigene Session) |
+| ⛔ Design-Freeze | keine offenen Befunde Grad ≥ 3; Produkt-Screens ändern sich danach nur bei echten Fehlern; danach **Ausbaustufe 2** (Organisms, Templates, Slots – ohne optische Änderung) | Eintrag in `STATUS.md`, `ausbaustufe: 2` | `dops-review` (Ausbau-Schritt) |
+| 8 Präsentation | Story, Inhalte und Gestaltung der Präsentation; Anforderungen, Personas, Entscheidungen, UX Thinking; Screens und Detailansichten als **Instanzen der Screen-Komponenten** (live, ohne Overrides); PDF-Export | Figma-Seite „Präsentation", PDF | `rubrics/presentation.md`, `figma-check-prototype.js` (Pflicht) |
+| 9 Prototyp (optional) | klickbarer Kernflow auf den Produkt-Seiten | Figma-Prototyp | – |
+
+**Verifikation:** Nichts gilt als erledigt, was nicht gemessen ist – Struktur-, Visual- und Prototyp-Prüfskripte in `bin/`; wiederholt gemeldete Fehlerklassen stehen in `reviews/regressions.md` und werden jede Runde geprüft.
+
+**Arbeitsweg (Fidelity)** – gewählt in `dops-grill` Block 5b, `STATUS.md` → `fidelity`:
+
+| Weg | Phasenfolge | Wann |
+|---|---|---|
+| `lofi-hifi` | 0–3 → H1 → **3b** (L1, L2) → 4 → 5 → 5b → 6 → 7 → 8 | Struktur, Abläufe oder Zustände unsicher; mehrere Rollen; frühe Stakeholder-Runden |
+| `hifi` | 0–3 → H1 → 4 → 5 → 5b → 6 → 7 → 8 | Struktur klar, Zeit sehr knapp |
+| `code` | 0–3 → H1 → (3b als HTML) → 4 → 5 → 5b → 6 im Code → 7 → 8 | Ergebnis wird ohnehin Code. **Lücke:** Figma-Prüfskripte greifen nicht, Code-Prüfwerkzeuge (axe, Tokens → CSS) sind Roadmap |
+
+**Design-System** – vorhandenes (welches) oder eigenes: vorläufig in `dops-grill` Block 5c, endgültig als DDR nach der Abdeckungsprüfung in `dops-slices`; `STATUS.md` → `design_system`, Folgen für Phase 3b–7 in `knowledge/methods/design-system-choice.md`.
+
+**Gestaltungsprofile:** Haus-Regeln haben einen Kern (immer) und Profile (`business-app`, `expressive`, …), die je Projekt in `STATUS.md` gewählt werden – `knowledge/house/README.md`.
+
+**Regelbudget:** Neue Regeln sind regulär erst mit Beleg aus ≥ 2 Projekten oder einer Norm – sonst `[Kandidat]` (geprüft, aber höchstens Grad 2). `bin/rule-audit.py` misst Bestand, Dubletten, Ladegewicht und welche Regeln in Projekten zitiert werden; `dops-retro` befördert oder streicht.
+
+**Zeiterfassung:** `dops-start` vermerkt den Session-Start in `zeit.log`, die Skills tragen am Ende Phase und die aktiven Minuten ein; `bin/dops-time.py --apply` schreibt „Ist h“ neben „Plan h“ in `STATUS.md`. Die Retro bewertet Kosten neben Qualität.
+
+**Feedback & Retro:** `feedback/README.md` – Notizen per `bin/dops-feedback` oder in Obsidian (`feedback/inbox.md`), Einarbeiten im System mit **`dops-improve`** (Doppelklick `start.command` in diesem Repo; Regeln in `AGENTS.md`), Retro am Projektende mit `dops-retro`; jede Maßnahme mit FB-ID im CHANGELOG, Wirksamkeit im nächsten Projekt geprüft.
+
+**Refinement-Regeln:** Prüfer und Umsetzer sind getrennte Sessions (keine Selbstbewertung). Kommentar-Konvention: `reviews/README.md`. Wissensbasis: `knowledge/INDEX.md`. Max. zwei Runden vor dem Freeze, sofern das Abbruchkriterium erfüllt ist.
+
+Status-Werte in `STATUS.md`: `offen` · `in Arbeit` · `Review` · `abgeschlossen`.
+
+---
+
+## Nutzung
+
+```bash
+# Einmalig: Skills global verfügbar machen + Git initialisieren
+./install.sh
+
+# Neues Projekt anlegen
+./new-project.sh <projekt-slug> "<Projektname>"
+```
+
+Danach im Projektordner den KI-Agenten starten. `AGENTS.md` lädt Prozess und Status automatisch.
+
+**Agent starten:** Doppelklick auf `start.command` im Projektordner – oder im Terminal `$DOPS_HOME/bin/dops-start` (optional mit Projektpfad). Liegt `prompts/next.md` vor, wird er als erster Prompt übergeben und archiviert als `prompts/done/JJJJMMTT-HHMM_<titel>.md`.
+**Prompt-Konvention:** Die erste Zeile eines Prompts ist sein Titel (z. B. „Refinement R1 – Umsetzung, Teil 2: Triage und Fixes") – daraus entsteht der Archivname. `dops-handoff` legt den Startprompt der nächsten Session automatisch als `prompts/next.md` ab.
+
+**Session-Einstieg (jede neue Session):**
+> Lies `STATUS.md` und den darin referenzierten letzten Handoff. Arbeite mit der dort genannten nächsten Phase weiter.
+
+---
+
+## KI-Werkzeuge (werkzeugneutral, seit 0.8.0)
+
+design-ops hängt an keinem bestimmten KI-Werkzeug: Prozess, Wissen und Vorlagen sind Markdown, Prüfskripte laufen im Terminal, Figma-Skripte über den Figma-MCP-Server. Skills und Regeln nennen **Fähigkeiten**; die Zuordnung je Werkzeug steht nur hier (FB-011).
+
+| Fähigkeit | Claude Code | Antigravity | anderes Werkzeug |
+|---|---|---|---|
+| Loader (Regeln) | `CLAUDE.md` → importiert `AGENTS.md` | liest `AGENTS.md` direkt | `AGENTS.md` (Standard vieler Agenten) oder Datei, die darauf verweist |
+| Skills | `~/.claude/skills/` | `~/.gemini/config/skills/` (global) bzw. `.agents/skills/` (Projekt) | Ordner mit `SKILL.md`; Pfad per `DOPS_SKILL_DIRS` an `install.sh` |
+| Skill aufrufen | `/dops-…` | Skill-Namen im Prompt nennen (Auswahl über die Beschreibung) | Skill-Namen nennen |
+| Start mit Prompt | `start.command`, Prompt wird übergeben | `DOPS_AGENT=agy` (CLI) oder `app:Antigravity` (IDE) – Prompt in der Zwischenablage | `DOPS_AGENT=<befehl>` bzw. `app:<App>` |
+| Fragebogen-Werkzeug (Prinzip 12) | `AskUserQuestion` | falls nicht vorhanden: nummerierte Liste mit Empfehlung je Punkt | ebenso |
+| Websuche, Seitenabruf | WebSearch, WebFetch | integrierte Suche des Agenten | integrierte Suche |
+| Browser (Screenshots) | Claude in Chrome, eingebauter Browser, Playwright | Browser-Agent von Antigravity | Playwright o. ä. |
+| Figma lesen/schreiben | Figma-MCP (`use_figma`) + Figma-Plugin-Skills | Figma-MCP-Server einrichten (`use_figma`) | Figma-MCP-Server |
+
+**Voraussetzungen einrichten:** `bin/dops-doctor.py` prüft je Werkzeug Python, Git, die dops-Skills, den Figma-MCP-Server, Figma-Skills und das Figma-Token und richtet Fehlendes ein – eigene Skills ohne Rückfrage, MCP-Server/Plugins nach „j“ (Claude Code: `claude mcp add`/`claude plugin install`; Antigravity: `agy mcp add` bzw. Eintrag in `~/.gemini/config/mcp_config.json` mit Sicherung), Tokens nie automatisch. `start.command` ruft es beim Start auf (einmal je 24 h); Agenten fragen im Chat und rufen dann `--fix --only <id> --yes`.
+**Werkzeug wählen:** `DOPS_AGENT` (Umgebung) oder dauerhaft `python3 bin/dops-config.py set agent agy`; Standard `claude`.
+
+## Sprache (seit 1.0.0)
+
+| Was | Sprache | Einstellung |
+|---|---|---|
+| Skills, `AGENTS.md`, Wissensbasis, Code-Kommentare | Englisch | fest |
+| Chat | `chat_language` | `python3 bin/dops-config.py set chat_language de` |
+| Projekt-Dokumente, Figma-Kommentare und -Beschriftungen, Skriptausgaben (Deutsch/Englisch, sonst Englisch) | `docs_language` | `python3 bin/dops-config.py set language de-AT`; je Projekt `STATUS.md` → `language` |
+| UI-Texte des Produkts | UI-Sprache aus dem PRD | `dops-grill` |
+
+Ohne Einstellung gilt die Systemsprache (macOS). `python3 bin/dops-config.py show` zeigt die aufgelösten Werte samt Datums- und Zahlenformat und `dops_home`. Neue Projekte starten mit englischen Vorlagen; `dops-grill` übersetzt sie einmal in `docs_language` und lässt die Kennungen unverändert. Andere Ablageorte: `dops-config.py set dops_home <Pfad>` – Projekte bekommen den Pfad beim Anlegen.
+
+**Hinweis:** Regeln und Rubriken sind mit Claude erprobt. Ein Projekt bleibt bei einem Werkzeug; die Retro vergleicht Qualität und Zeit je Werkzeug. Die Prüfskripte messen unabhängig vom Modell.
+
+---
+
+## Struktur
+
+```
+design-ops/
+├── README.md            # dieses Dokument
+├── CHANGELOG.md
+├── install.sh           # Skill-Symlinks in die Skill-Ordner der KI-Werkzeuge + git init
+├── new-project.sh       # Projekt aus templates/project erzeugen
+├── templates/project/   # Projekt-Skelett
+├── skills/              # eigene Skills (Präfix dops-)
+├── knowledge/           # Wissensbasis (Englisch): Rubriken, Haus-Kern, Gestaltungsprofile, Standards (Index: knowledge/INDEX.md, Kennungen: knowledge/identifiers.md)
+├── README.de.md         # diese Datei (deutsch); README.md = englische Fassung
+├── AGENTS.md            # Loader für Wartungs-Sessions (Regeln für Systemänderungen), werkzeug- und sprachneutral (Englisch)
+├── CLAUDE.md            # importiert AGENTS.md (Claude Code)
+├── start.command        # Doppelklick: KI-Agent im System-Repo (Prompt aus prompts/next.md)
+├── feedback/            # Feedback-Eingang, FB-Dateien, Retros (README dort)
+└── bin/                 # Werkzeuge: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
+                         #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
+                         #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
+                         #   figma-save-version.js, refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py
+```
+
+## Externe Skills (bei Bedarf laden)
+
+- Figma: Figma-MCP-Server im jeweiligen Werkzeug einrichten (siehe „KI-Werkzeuge“); in Claude Code zusätzlich das Plugin `claude plugin install figma@claude-plugins-official` (Skills figma-use, figma-generate-design, figma-generate-library, figma-code-connect). Schreiben erfordert Full Seat.
+- Matt Pocock (Referenz/Inspiration): `npx skills@latest add mattpocock/skills` – nur bei Bedarf einzelne Skills; `dops-*` sind design-spezifische Forks.
+
+## Roadmap System
+
+- [x] v0.2: Refinement-Phase, `dops-critique`, `dops-review`, Wissensbasis, Kommentar-Werkzeug
+- [ ] v0.2.x: `dops-present` (Präsentation aus Repo-Artefakten, Quellenangabe je Folie), Feedback-Eingang `feedback/`
+- [x] v0.6: Arbeitsweg (Low-Fi → Hi-Fi · Hi-Fi · Code) und Design-System zu Projektbeginn, Phase 3b Low-Fi, Regelbudget, Zeiterfassung
+- [ ] v0.3: `dops-design-md`, Token-Sync DESIGN.md → Figma-Variablen, `standards/` + `platforms/` befüllen, Code-first-Prüfwerkzeuge (axe, Tokens → CSS) – Voraussetzung für einen vollwertigen Arbeitsweg `code`
+- [ ] v0.3: Token-Sync DESIGN.md → Figma-Variablen
+- [ ] v0.4: Paketierung als Plugin (offene Agent-Plugin-Spezifikation: Skills + MCP), werkzeugübergreifend
+- [ ] Retrospektive nach jedem Projekt → CHANGELOG

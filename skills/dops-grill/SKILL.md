@@ -25,12 +25,12 @@ Build shared understanding before anything is designed. The result is reliable a
 3. **Domain & status model** – core objects, life cycle, status transitions, exceptions.
 4. **Context of use** – frequency, device, environment, prior knowledge, pain points today.
 5. **Platform & devices** – desktop/web/mobile, responsive strategy, integrations.
-5a. **Design profile** – What stance does the product need? Propose profiles from `$DOPS_HOME/knowledge/house/README.md` (e.g. `business-app`, `expressive`, mixed per area), justify the recommendation; result in `STATUS.md` → frontmatter `profile`. Tell the designer: references for the moodboard can be collected in `docs/moodboard/` from now on (phase 4, `dops-moodboard`).
+5a. **Design profile** – What stance does the product need? Propose profiles from `$DOPS_HOME/knowledge/house/README.md` (e.g. `business-app`, `expressive`, mixed per area), justify the recommendation; result in `STATUS.md` → frontmatter `profile`. Tell the designer: references for the moodboard can be collected from now on – in Figma (page `Moodboard`) or in `docs/moodboard/` (phase 4, `dops-moodboard` asks where it is kept: `moodboard: both · tool · vault`).
 5b. **Fidelity path** – How do we get from structure to result? Three paths with a recommendation:
    - `lofi-hifi` – phase 3b low-fi wireframes (`dops-wireframe`) with their own rounds, then hi-fi without rebuilding. **Recommend** if structure, flows or states are uncertain, several roles are involved, or stakeholders should have a say early.
-   - `hifi` – straight to hi-fi after phase 4. If the structure is clear (known pattern, small product) or the time budget is very tight.
+   - `hifi` – no low-fi: after a flow skeleton (3a) the direction is fixed on 2–3 key screens (phase 4a, `dops-keyscreens`), then full flows and slices. If the structure is clear (known pattern, small product) or the time budget is very tight.
    - `code` – wireframes and screens in code. If the result will be code anyway and Figma would only be an intermediate step. State the gap openly: Figma check scripts do not apply, code check tools are on the roadmap.
-   Result: `STATUS.md` → `fidelity`; adjust the phase table (3b only for `lofi-hifi`, optional for `code`).
+   Result: `STATUS.md` → `fidelity`; adjust the phase table (3b only for `lofi-hifi`, optional for `code`; 3a and 4a for `hifi`/`code`, optional for `lofi-hifi`). Sequences: README → "Fidelity path".
 5c. **Design system** – existing DS (which one) or custom? Method `$DOPS_HOME/knowledge/methods/design-system-choice.md`: derive target environment and longevity from blocks 1/5, rate 2–3 candidates + "custom", justify the recommendation. Result is **provisional**: `STATUS.md` → `design_system: "<name> (provisional)"` (in `docs_language`); `dops-slices` decides finally after the coverage check (DDR).
 6. **Feature scope** – must/should/could, deliberate non-goals.
 7. **Risks & assumptions** – What is guessed? What would be expensive to guess wrong?
@@ -54,7 +54,7 @@ After each completed topic block (not after every question), in `docs_language`:
 
 ## Wrap-up
 - Check: is every branch of the decision tree answered or deliberately marked `[ASSUMPTION]`/`[TBD]`?
-- `STATUS.md`: phases 1 and 2 set to completed (status value in `docs_language`), `fidelity` and `design_system` set, next step "Phase 3 with `dops-slices`", log entry.
-- Time: `python3 "$DOPS_HOME/bin/dops-time.py" stop --phase 2` (only when the session ends, otherwise after phase 3 with `--phase 3`).
+- `STATUS.md`: phases 1 and 2 set to completed (status value in `docs_language`), `fidelity` and `design_system` set, next step per `fidelity` – `hifi`/`code`: "Phase 3a (flow skeleton, key screens) with `dops-slices`"; `lofi-hifi`: "Phase 3 with `dops-slices`" – log entry.
+- Time: `python3 "$DOPS_HOME/bin/dops-time.py" stop --phase 2` (only when the session ends, otherwise after phase 3a/3 with `--phase 3a` or `--phase 3`).
 - Commit (phase end, README principle 13): `python3 "$DOPS_HOME/bin/check-md.py" --fix .` → "OK", then "Phase 1–2: brief, CONTEXT, PRD".
-- **Do not clear the context.** Phase 3 follows in the same session.
+- **Do not clear the context.** Phase 3a (`hifi`/`code`) or 3 (`lofi-hifi`) follows in the same session. **Do not cut full flows and slices before the direction approval** on `hifi`/`code` (FB-014).

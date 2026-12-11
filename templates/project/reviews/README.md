@@ -29,7 +29,11 @@ Each comment is referred to by **Figma's comment number** (e.g. `#17`) – in th
 | `?:` | **Question / discussion** – discuss first, do not implement | `?: Do we need the budget display on mobile too?` | replies with an assessment, implements nothing | review log; once resolved → matching prefix |
 | `M:` | **Manually changed** – you changed it yourself (or with Figma AI) | `M: Item list spacing 16 → 24 because too cramped` | adopts the change, does not overwrite it, updates the docs | depending on type, like `D:`/`C:`/`L:` |
 
-The older bracket notation (`[D]`, `[D!]`) is still recognised.
+Further types: `B:` **bug** (functional defect, mostly in code) · `A:` **accessibility** · `I:` **idea** for later.
+**Words work too** (shared comment schema `pinpoint/1`): `design:`, `ux:`, `content:`, `text:`, `logic:`, `decision:`, `question:`, `bug:`, `a11y:`, `idea:`, `manual:` – and German `inhalt:`, `logik:`, `entscheidung:`, `frage:`, `fehler:`, `idee:`, `manuell:`. The older bracket notation (`[D]`, `[D!]`) is still recognised.
+
+### Coded designs (browser)
+For designs in code (HTML key screens, prototypes, apps) you comment in the browser with **pinpoint**: `pinpoint serve --target <dev-port>` or `pinpoint serve --dir <folder>`, open the shown address, **Alt+C** (or 💬) → click the element → type (prefixes as above, or pick the type) → ⌘/Ctrl+Enter. Comments land in `reviews/pinpoint.json`. The agent replies in the thread and sets **"Implemented – please check"**; you check and click **✓ Resolve** – only you resolve.
 
 ### System findings: `[AI-…]`
 The critique round (`dops-critique`) posts findings that need **your decision** as comments with the prefix `[AI-D]`, `[AI-C]`, `[AI-L]`, `[AI-E]` (blockers e.g. `[AI-L!]`) – with finding ID (e.g. `R1-012`), proposal A/B and reference (rubric, DDR, story). Because the comments are created through your access, they appear under your name – the prefix `AI-` in square brackets distinguishes them from your own.

@@ -1,0 +1,66 @@
+<!doctype html>
+<!-- Source of docs/images/phases.png – regenerate with bin/readme-images.sh -->
+<meta charset="utf-8">
+<style>
+  :root { --ink:#18201d; --muted:#5d6864; --line:#dfe4e1; --bg:#fbfbf8; }
+  * { box-sizing:border-box; }
+  body { margin:0; padding:36px 40px 32px; background:var(--bg); color:var(--ink); font:15px/1.4 "Inter", system-ui, -apple-system, sans-serif; width:1600px; }
+  h1 { margin:0 0 4px; font-size:22px; letter-spacing:-.01em; }
+  .lead { margin:0 0 26px; color:var(--muted); }
+  .flow { display:flex; align-items:stretch; gap:10px; }
+  .group { border-radius:16px; padding:12px 12px 14px; display:flex; flex-direction:column; gap:8px; }
+  .group > b { font-size:12px; letter-spacing:.08em; text-transform:uppercase; }
+  .phases { display:flex; gap:8px; flex:1; }
+  .ph { background:#fff; border-radius:12px; padding:10px 12px; min-width:118px; flex:1; box-shadow:0 1px 0 rgba(0,0,0,.04), 0 0 0 1px rgba(0,0,0,.05); display:flex; flex-direction:column; gap:4px; }
+  .ph .n { font-weight:700; font-size:13px; }
+  .ph .t { font-weight:600; }
+  .ph .a { color:var(--muted); font-size:12.5px; }
+  .ph code { font:12px ui-monospace, Menlo, monospace; background:#f1f3f1; border-radius:5px; padding:1px 5px; align-self:flex-start; margin-top:auto; white-space:nowrap; font-size:11.5px; }
+  .ho { display:flex; flex-direction:column; align-items:center; justify-content:center; gap:6px; width:34px; color:var(--muted); font-size:11px; font-weight:700; }
+  .ho i { width:2px; flex:1; background:repeating-linear-gradient(var(--muted) 0 4px, transparent 4px 8px); }
+  .discover { background:#e6eef7; } .discover > b { color:#2d5a8e; }
+  .direction { background:#f6ebdc; } .direction > b { color:#9a5b12; }
+  .build { background:#e5f0e8; } .build > b { color:#2f6f4f; }
+  .refine { background:#efe6f3; } .refine > b { color:#7a3f93; }
+  .present { background:#eceeed; } .present > b { color:#4a5550; }
+  .freeze { background:#18201d; color:#fff; border-radius:10px; padding:6px 10px; font-weight:700; font-size:12.5px; text-align:center; }
+  .paths { display:grid; grid-template-columns:repeat(3,1fr); gap:12px; margin-top:22px; }
+  .path { background:#fff; border:1px solid var(--line); border-radius:14px; padding:12px 14px; }
+  .path b { font:600 13px ui-monospace, Menlo, monospace; }
+  .path span { color:var(--muted); font-size:13.5px; display:block; margin-top:2px; }
+  .foot { margin-top:16px; color:var(--muted); font-size:13px; display:flex; gap:22px; }
+  .foot b { color:var(--ink); }
+</style>
+<h1>From briefing to presentation – one artefact per phase, a fresh session per step</h1>
+<p class="lead">Default path <code>hifi</code>. Every phase writes a document into the project repo; handoffs (H1–H3) let the next session start without prior knowledge.</p>
+<div class="flow">
+  <div class="group discover"><b>Discover</b><div class="phases">
+    <div class="ph"><span class="n">1</span><span class="t">Discovery</span><span class="a">Scope, audience, roles, domain</span><code>dops-grill</code></div>
+    <div class="ph"><span class="n">2</span><span class="t">Product definition</span><span class="a">PRD, roles, status model</span><code>02-prd.md</code></div>
+    <div class="ph"><span class="n">3a</span><span class="t">Flow skeleton</span><span class="a">Core flows, pick 2–3 key screens</span><code>dops-slices</code></div>
+  </div></div>
+  <div class="ho">H1<i></i></div>
+  <div class="group direction"><b>Direction</b><div class="phases">
+    <div class="ph"><span class="n">4</span><span class="t">Moodboard</span><span class="a">References → style → tokens</span><code>DESIGN.md</code></div>
+    <div class="ph"><span class="n">4a</span><span class="t">Key screens</span><span class="a">Direction in hi-fi, rounds K1–K3</span><code>dops-keyscreens</code></div>
+  </div></div>
+  <div class="ho">H2<i></i></div>
+  <div class="group build"><b>Build</b><div class="phases">
+    <div class="ph"><span class="n">3</span><span class="t">Flows &amp; slices</span><span class="a">IA, vertical slices</span><code>stories/S*.md</code></div>
+    <div class="ph"><span class="n">5 · 5b</span><span class="t">Content · API</span><span class="a">Copy, data, component API</span><code>05-content.md</code></div>
+    <div class="ph"><span class="n">6</span><span class="t">Screens</span><span class="a">Components first, one session per slice</span><code>Figma · code</code></div>
+  </div></div>
+  <div class="group refine"><b>Refine</b><div class="phases" style="flex-direction:column">
+    <div class="ph"><span class="n">7</span><span class="t">Refinement R1, R2</span><span class="a">Critique ↔ review, separate sessions</span><code>dops-critique</code></div>
+    <div class="freeze">⛔ Design freeze</div>
+  </div></div>
+  <div class="group present"><b>Present</b><div class="phases">
+    <div class="ph"><span class="n">8</span><span class="t">Presentation</span><span class="a">Story, decisions, live instances</span><code>PDF</code></div>
+  </div></div>
+</div>
+<div class="paths">
+  <div class="path"><b>lofi-hifi</b><span>Structure first: greyscale wireframes (3b, rounds L1–L2), then style – no rebuild.</span></div>
+  <div class="path"><b>hifi</b><span>Structure is clear: fix the direction on key screens, then build everything on it.</span></div>
+  <div class="path"><b>code</b><span>Same path in HTML/code; comments in the browser with pinpoint.</span></div>
+</div>
+<div class="foot"><span><b>Decisions</b> as questionnaires and DDRs</span><span><b>Checks</b> measured by scripts, not by promises</span><span><b>Feedback</b> flows back into the system with an ID and a version</span></div>

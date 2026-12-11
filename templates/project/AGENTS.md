@@ -26,21 +26,23 @@ Do not read everything up front. Only what the current phase needs.
 - Do not invent terms outside `docs/CONTEXT.md` – add new terms there.
 - Mark assumptions explicitly as `[ASSUMPTION]`, gaps as `[TBD]`.
 - **Prerequisites** (skills, MCP servers, plugins): `python3 "$DOPS_HOME/bin/dops-doctor.py" [--skill <name>]`. If something is missing: set up own skills without asking (`--fix --only dops-skills`); MCP servers and plugins **only after the designer agrees** (questionnaire), then `--fix --only <id> --yes`; never create tokens/secrets – show the command for the designer to run. `start.command` checks this at start (once per 24 h).
+- **Optional tools** (e.g. `pinpoint` for comments on coded designs): design-ops works without them. Only when a step needs one and `python3 "$DOPS_HOME/bin/dops-doctor.py" --only <id>` reports it missing: tell the designer in one sentence what it does and what it costs (install command, size), ask (questionnaire, recommendation first), and only after a yes run `--fix --only <id> --yes`. Without it, use the fallback the skill names (for `pinpoint`: the designer comments in chat with screenshot and element description; AI findings stay in the report) – never block the phase.
 - **Decisions as a questionnaire** (`$DOPS_HOME/README.md` principle 12): two or more open decisions → interactive questionnaire (the agent's questionnaire tool, otherwise a numbered list), recommendation first; never decide unanswered points yourself – ask again.
 - **Nothing is "done" without measurement:** check Figma changes with `figma-structure-audit.js` / `figma-visual-audit.js`, slide changes with `figma-check-prototype.js` (all in `$DOPS_HOME/bin/`).
 - Adjust components only via properties; an override is needed = extend the component API.
 - **Build stage** from `STATUS.md` → `build_stage` (1 flat until the freeze, 2 full afterwards) and **responsive widths** (FILL/HUG, FIXED only ≤ 48 px or justified) – `$DOPS_HOME/knowledge/rubrics/component-architecture.md`.
 - **Time:** start sessions via `start.command` (logs the start in `zeit.log`); at session end `python3 "$DOPS_HOME/bin/dops-time.py" stop --phase <phase>` (skills do this when they finish).
-- **Save points** (`$DOPS_HOME/README.md` principle 13): git commit only **at phase end** ("Phase <n>: …", phase 7 at the freeze). Every session that changes Figma ends with a **named Figma version** (`$DOPS_HOME/bin/figma-save-version.js`, "<phase/round> · <short>"); before big rebuilds also "… · before". Put the title in the log line of `STATUS.md`. If the project has a git remote (`git remote`), push after each phase commit (`git push`).
+- **Save points** (`$DOPS_HOME/README.md` principle 13): git commit only **at phase end** ("Phase <n>: …", phase 7 at the freeze). Every session that changes Figma ends with a **named Figma version** (Figma MCP tool `save_file_version`, "<phase/round> · <short>"; `figma.saveVersionHistoryAsync` inside `use_figma` does nothing); before big rebuilds also "… · before". Put the title in the log line of `STATUS.md`. If the project has a git remote (`git remote`), push after each phase commit (`git push`).
 - Before every commit: `python3 "$DOPS_HOME/bin/check-md.py" --fix .` (frontmatter YAML, blank lines before tables). Quote frontmatter strings containing `:`, `"` or `,`; in text use the typographic quotes of `docs_language` (`quotes`).
 
 ## Skills
 - Research (domain, competitors, screens): `dops-research` – before phase 1 or when needed
 - Phases 1–2: `dops-grill`
-- Phase 3: `dops-slices`
+- Phase 3a flow skeleton + key-screen choice (`fidelity: hifi`/`code`) and phase 3 full flows/slices: `dops-slices`
 - Phase 3b low-fi (only `fidelity: lofi-hifi`): `dops-wireframe`, rounds `L<n>` with `dops-critique` (scope `lofi`) → `dops-review`
-- Phase 4: `dops-moodboard`
-- Phase 7 refinement: `dops-critique` (reviewer, own session) → `dops-review` (implementer, own session); comment convention `reviews/README.md`; tool `$DOPS_HOME/bin/figma-comments.py`; knowledge base `$DOPS_HOME/knowledge/INDEX.md`
+- Phase 4: `dops-moodboard` (asks where the moodboard lives: `STATUS.md` → `moodboard`)
+- Phase 4a key screens / design direction (`hifi`/`code`; optional `lofi-hifi`): `dops-keyscreens`, rounds `K<n>`
+- Phase 7 refinement: `dops-critique` (reviewer, own session) → `dops-review` (implementer, own session); comment convention `reviews/README.md`; tools `$DOPS_HOME/bin/figma-comments.py` (Figma) and `pinpoint` (coded designs, `reviews/pinpoint.json`; agents never set `resolved`); knowledge base `$DOPS_HOME/knowledge/INDEX.md`
 - Project end: retro with `dops-retro`; process feedback in between: `$DOPS_HOME/bin/dops-feedback "…"`
 - Phase transition / context full: `dops-handoff`
 - More per phase: see `$DOPS_HOME/README.md`

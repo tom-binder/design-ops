@@ -26,6 +26,11 @@ When a project template is filled for the first time, translate its headings and
 | Figma page `Presentation` | `Präsentation` | structure audit, prototype check |
 | Figma page `Wireframe Kit` | `Wireframe-Kit` | wireframe kit, structure audit |
 | Figma page `Flows`, `Moodboard` | – | – |
+| Figma page `Key Screens` | `Leitscreens` | `dops-keyscreens` |
+| Flows section `## Key screens` (columns `Key screen` · `Flow` · `Covers (#)`) | `## Leitscreens` | `dops-slices` 3a, `dops-keyscreens` |
+| Folder `docs/key-screens/` (PNG exports `<SC-id>-<slug>.png`) | – | `dops-keyscreens` |
+| STATUS frontmatter `moodboard`: `both` · `tool` · `vault` | – (values `beides` · `tool` · `vault` read as aliases) | `dops-moodboard` |
+| Phase IDs `3a` (flow skeleton), `4a` (key screens) | – | `dops-time.py`, STATUS |
 | Variant property `State` | `Zustand` | state coverage, wireframe kit |
 | Story section `## Screens & States` | `## Screens & Zustände` | `state-matrix.py` |
 | Story table columns `Screen` · `States` · `Excluded` | `Zustände` · `Ausgeschlossen` | `state-matrix.py` |
@@ -37,16 +42,18 @@ When a project template is filled for the first time, translate its headings and
 | Marker `[TBD]` | – | all |
 | Marker `[Candidate]` (rule not yet proven) | `[Kandidat]` | `rule-audit.py` |
 | AI comment prefix `[AI-D]`, `[AI-L!]` … | `[KI-D]`, `[KI-L!]` … | `figma-comments.py` |
-| Designer comment prefixes `D:` `C:` `L:` `E:` `?:` `M:` (codes, not words) | `[D]` … | `figma-comments.py` |
+| Comment types per schema `pinpoint/1` (pinpoint repo `schema/SCHEMA.md`): `design` `content` `logic` `decision` `question` `bug` `a11y` `idea` `manual`; prefixes `D:` `C:` `L:` `E:` `?:` `B:` `A:` `I:` `M:` or the word, `!` = blocker | `[D]` …, German words `inhalt` `logik` `entscheidung` `frage` `fehler` `idee` `manuell` | `figma-comments.py`, `pinpoint` |
+| Comment status (pinpoint): `open` · `question` · `in_progress` · `implemented` · `resolved` (human only) | `offen` · `rückfrage` · `umgesetzt` · `erledigt` | `pinpoint` |
+| Code comment store `reviews/pinpoint.json` (+ `.md`) | – | `pinpoint`, review, critique |
 | Wireframe-kit text styles `Title` · `Heading` · `Body` · `Small` · `Label` | `Titel` · `Überschrift` · `Text` · `Klein` | wireframe kit, moodboard |
 | Severity `0–4` | Schweregrad / Grad | all |
-| Review files `reviews/R<n>-findings.md`, `R<n>-comments.md/.json`, `L<n>-findings.md`, `R<n>.md` | `R<n>-befunde.md`, `R<n>-kommentare.md/.json` | critique, review, retro |
+| Review files `reviews/R<n>-findings.md`, `R<n>-comments.md/.json`, `L<n>-findings.md`, `R<n>.md`, key-screen rounds `K<n>.md`, `K<n>-comments.md` | `R<n>-befunde.md`, `R<n>-kommentare.md/.json` | critique, review, retro |
 | DDR frontmatter `area` · `affects` · `summary` · `supplements` · `supersedes` · `source`; markers `<!-- ddr-header:start/end -->` | `bereich` · `betrifft` · `kurz` · `ergaenzt` · `ersetzt` · `quelle`; `ddr-kopf` | `ddr-index.py` |
 
 Not identifiers (free text in the document's language): STATUS phase status values, FB lifecycle states (`open` → `measure implemented (<version>)` → `effective` | `needs tightening`; German: `offen` → `Maßnahme umgesetzt (<Version>)` → `wirksam` | `nachschärfen`), triage modes in review logs.
 
-Comment prefix codes: **D** design · **C** content · **L** logic · **E** decision (*Entscheidung*) · **?** question · **M** manually changed. The letters stay the same in every language; the human-facing guide (`reviews/README.md`) explains them in `docs_language`.
+Comment prefix codes: **D** design · **C** content · **L** logic · **E** decision (*Entscheidung*) · **?** question · **B** bug · **A** accessibility · **I** idea · **M** manually changed. The letters stay the same in every language; the human-facing guide (`reviews/README.md`) explains them in `docs_language`.
 
 ## Terms (German → English, for translation)
 
-Befund → finding · Runde → round · Schweregrad/Grad → severity · Triage → triage · Freeze → design freeze · Ausbaustufe → build stage · Arbeitsweg → fidelity path · Gestaltungsprofil → design profile · Haus-Regeln/Kern → house rules/core · Prüfskript → check script · Regelbudget → rule budget · Kandidat → candidate · Handoff → handoff · Kommentar-Konvention → comment convention · Folie → slide · Zustandsabdeckung → state coverage · Komponenten-API → component API · the owner's first name → the designer.
+Befund → finding · Runde → round · Schweregrad/Grad → severity · Triage → triage · Freeze → design freeze · Ausbaustufe → build stage · Arbeitsweg → fidelity path · Gestaltungsprofil → design profile · Haus-Regeln/Kern → house rules/core · Prüfskript → check script · Regelbudget → rule budget · Kandidat → candidate · Handoff → handoff · Kommentar-Konvention → comment convention · Folie → slide · Zustandsabdeckung → state coverage · Komponenten-API → component API · Leitscreen → key screen · Designrichtung → design direction · Richtungs-Freigabe → direction approval · Flow-Gerüst → flow skeleton · the owner's first name → the designer.

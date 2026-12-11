@@ -1,6 +1,7 @@
 # Moodboard
 
 > References from which the project's style is derived (phase 4, skill `dops-moodboard`).
+> **Where:** `STATUS.md` → `moodboard` – `both` (default: Figma or another design tool leads, here only the vault minimum: `refs.md` with screenshots, source, reason, your verdict), `tool` or `vault`. Comment in the design tool; comments are carried over here once at the approval.
 > **`docs/DESIGN.md` remains the source of truth** – the moodboard is input, not rule.
 
 ## How to provide references

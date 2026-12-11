@@ -1,4 +1,7 @@
-// design-ops · figma-save-version.js – create a named version in the Figma version history (FB-010)
+// design-ops · figma-save-version.js – DEPRECATED since 1.2.0 (FB-015)
+// figma.saveVersionHistoryAsync is a no-op inside use_figma. Use the Figma MCP tool save_file_version
+// (fileKey, title, description) instead. Kept only so old prompts fail loudly instead of silently.
+// Former purpose: create a named version in the Figma version history (FB-010)
 // Run via the Figma MCP tool use_figma (pass the code as `code`). Changes no content, only adds a history entry.
 // When: at the end of every session that changed Figma, and as a "before" version ahead of large rebuilds
 //       (review implementation, build stage 2, rebuilding many screens).
@@ -11,5 +14,4 @@ const TITLE = "R<n> · Implementation";
 const DESCRIPTION = "dops-review · scope S01 · reviews/R<n>.md · Git: <hash | not committed> · DD.MM.YYYY";
 
 if (/<|TT\.MM|DD\.MM|MM\/DD|YYYY|JJJJ/.test(TITLE + DESCRIPTION)) throw new Error("Fill in TITLE/DESCRIPTION – replace the placeholders <…> and DD.MM.YYYY");
-const v = await figma.saveVersionHistoryAsync(TITLE, DESCRIPTION);
-return { ok: true, id: v && v.id, title: TITLE, file: figma.root.name };
+throw new Error("figma.saveVersionHistoryAsync does nothing inside use_figma – call the Figma MCP tool save_file_version (fileKey, title: " + JSON.stringify(TITLE) + ", description) instead");

@@ -38,10 +38,10 @@ Make structure, flows and states **visible and checkable** before style emerges.
 - Feed insights back into the docs immediately: flow change → `03-flows.md`, new/dropped states → story table, fundamental decision → DDR.
 
 ## Fidelity path `code`
-Wireframes as static HTML/CSS pages (one page per screen, states via query parameter), the same role names as CSS variables. Figma check scripts do not apply here; state coverage by manually comparing story table ↔ state list per page (gap documented, tools: roadmap).
+Wireframes as static HTML/CSS pages (one page per screen, states via query parameter), the same role names as CSS variables; comments in the browser with `pinpoint serve --dir <folder>` (optional; rounds as in `dops-review`). Figma check scripts do not apply here; state coverage by manually comparing story table ↔ state list per page (gap documented, tools: roadmap).
 
 ## Wrap-up
 - `STATUS.md`: phase 3b completed (status value in `docs_language`), log with measurement results, next step phase 4 (`dops-moodboard`).
 - `python3 "$DOPS_HOME/bin/check-md.py" --fix .` → "OK"; time: `python3 "$DOPS_HOME/bin/dops-time.py" stop --phase 3b`; commit only at phase end (after the last L round): `Phase 3b: wireframes <scope>`.
-- **Figma version** (README principle 13): `$DOPS_HOME/bin/figma-save-version.js` via `use_figma` – per build session "3b · Wireframes <scope>" (in `docs_language`); title into the log line.
+- **Figma version** (README principle 13): the Figma MCP save-version tool (`save_file_version`: file key, title, description) – per build session "3b · Wireframes <scope>" (in `docs_language`); title into the log line.
 - At phase end `dops-handoff`.

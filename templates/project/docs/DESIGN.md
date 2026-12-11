@@ -8,7 +8,7 @@ radius: {}
 ---
 # DESIGN.md – {{PROJECT_NAME}}
 
-> Phase 4. Source for all visual decisions. Figma variables are derived from it.
+> Phase 4 (draft, `version: 0.x`) → final at the direction approval on the key screens (phase 4a, `version: 1.0.0`). Source for all visual decisions. Figma variables are derived from it.
 
 ## Style origin
 > From `docs/moodboard/refs.md` (skill `dops-moodboard`): style profile in a few sentences, with the reference IDs (M01 …) for each rule.

@@ -16,7 +16,7 @@ Usage:
 Consent rule: own skills (symlinks, reversible) without asking; MCP servers and plugins only after "y" or --yes;
 tokens/secrets never – the command to run yourself is shown instead.
 """
-import argparse, json, os, pathlib, shutil, subprocess, sys, time
+import argparse, json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dops_i18n import t as _t
 
@@ -28,8 +28,8 @@ SKILL_DIRS = {"claude": HOME / ".claude" / "skills", "agy": HOME / ".gemini" / "
 
 # Welche Skills was brauchen (Pflicht = ohne geht der Skill nicht)
 NEEDS = {
-    "dops-wireframe": ["figma-mcp", "figma-skills"], "dops-critique": ["figma-mcp", "figma-token"],
-    "dops-review": ["figma-mcp", "figma-token", "figma-skills"], "dops-moodboard": [], "dops-grill": ["github"],
+    "dops-wireframe": ["figma-mcp", "figma-skills", "pinpoint"], "dops-critique": ["figma-mcp", "figma-token", "pinpoint"],
+    "dops-review": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-moodboard": [], "dops-keyscreens": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-grill": ["github"],
     "dops-retro": ["figma-token"], "dops-research": [],
 }
 BASE = ["python3", "git", "dops-skills"]
@@ -61,7 +61,7 @@ def chk_cli(name):
 def chk_skills(ag):
     d = SKILL_DIRS.get(ag)
     if not d:
-        return False, _t(f"skill folder for „{ag}“ unknown – pass DOPS_SKILL_DIRS to install.sh", f"Skill-Ordner für „{ag}“ unbekannt – DOPS_SKILL_DIRS an install.sh übergeben")
+        return False, _t(f"skill folder for “{ag}” unknown – pass DOPS_SKILL_DIRS to install.sh", f"Skill-Ordner für „{ag}“ unbekannt – DOPS_SKILL_DIRS an install.sh übergeben")
     missing = [s for s in own_skills() if not (d / s / "SKILL.md").exists()]
     return not missing, f"{d}" + ((_t(" – missing: ", " – fehlt: ") + ', '.join(missing)) if missing else "")
 
@@ -76,7 +76,7 @@ def chk_figma_mcp(ag):
         f = HOME / ".gemini" / "config" / "mcp_config.json"
         txt = f.read_text(encoding="utf-8") if f.exists() else ""
         return "mcp.figma.com" in txt, str(f) + ("" if "mcp.figma.com" in txt else _t(" – no Figma server", " – kein Figma-Server"))
-    return False, _t(f"not checkable for „{ag}“ – add Figma MCP ({FIGMA_URL}) in the tool", f"für „{ag}“ nicht prüfbar – Figma-MCP ({FIGMA_URL}) im Werkzeug einrichten")
+    return False, _t(f"not checkable for “{ag}” – add Figma MCP ({FIGMA_URL}) in the tool", f"für „{ag}“ nicht prüfbar – Figma-MCP ({FIGMA_URL}) im Werkzeug einrichten")
 
 
 def chk_figma_skills(ag):
@@ -91,7 +91,7 @@ def chk_token(ag):
     if os.environ.get("FIGMA_PAT"):
         return True, "FIGMA_PAT gesetzt"
     code, _ = run(["security", "find-generic-password", "-s", "figma-pat"], timeout=10)
-    return code == 0, _t("keychain „figma-pat“ ", "Schlüsselbund „figma-pat“ ") + (_t("present", "vorhanden") if code == 0 else _t("missing", "fehlt"))
+    return code == 0, _t("keychain “figma-pat” ", "Schlüsselbund „figma-pat“ ") + (_t("present", "vorhanden") if code == 0 else _t("missing", "fehlt"))
 
 
 # ---- Einrichten: Liste von Befehlen oder None (= nur Hinweis) ------------------------------------
@@ -129,6 +129,22 @@ def fix_figma_skills(ag):
     return ([["claude", "plugin", "install", "figma@claude-plugins-official"]], None) if ag == "claude" else None
 
 
+PINPOINT_SRC = os.environ.get("DOPS_PINPOINT_SRC") or (str(HOME / "Projekte" / "pinpoint") if (HOME / "Projekte" / "pinpoint" / "package.json").exists()
+                                                         else "github:tom-binder/pinpoint")
+
+
+def chk_pinpoint(ag):
+    if not shutil.which("pinpoint"):
+        return False, _t("pinpoint not installed", "pinpoint nicht installiert")
+    code, out = run(["npm", "ls", "-g", "pinpoint", "--depth=0"])
+    ver = re.search(r"pinpoint@([\d.]+)", out or "")
+    return True, "pinpoint " + (ver.group(1) if ver else "?")
+
+
+def fix_pinpoint(ag):
+    return ([["npm", "install", "-g", PINPOINT_SRC]], None) if shutil.which("npm") else None
+
+
 def chk_github(ag):
     if not shutil.which("gh"):
         return False, _t("gh not installed", "gh nicht installiert")
@@ -149,6 +165,8 @@ ITEMS = {
     "figma-token": dict(titel=_t("Figma token (comments)", "Figma-Token (Kommentare)"), pflicht=False, check=chk_token, fix=None, frage=False,
                         hinweis=_t("run yourself: ", "selbst ausführen: ") + "security add-generic-password -s figma-pat -a figma -w   "
                                 "(token: Figma → Settings → Security → Personal access tokens)"),
+    "pinpoint": dict(titel=_t("pinpoint (comments on coded designs)", "pinpoint (Kommentare auf Code-Designs)"), pflicht=False, check=chk_pinpoint,
+                     fix=fix_pinpoint, frage=True, hinweis="npm install -g " + PINPOINT_SRC + _t("   (source: DOPS_PINPOINT_SRC)", "   (Quelle: DOPS_PINPOINT_SRC)")),
     "github": dict(titel=_t("GitHub CLI (project remote)", "GitHub-CLI (Projekt-Remote)"), pflicht=False, check=chk_github,
                    fix=None, frage=False, hinweis=_t("run yourself: ", "selbst ausführen: ") + "brew install gh && gh auth login"),
 }
@@ -185,7 +203,7 @@ def main():
         ok, detail = it["check"](ag)
         if not ok and a.fix and it["fix"]:
             plan = it["fix"](ag)
-            if plan and (not it["frage"] or a.yes or ask(_t(f"{it['titel']} missing ({ag}). Set up with „{' '.join(plan[0][0])}“?", f"{it['titel']} fehlt ({ag}). Einrichten mit „{' '.join(plan[0][0])}“?"))):
+            if plan and (not it["frage"] or a.yes or ask(_t(f"{it['titel']} missing ({ag}). Set up with “{' '.join(plan[0][0])}”?", f"{it['titel']} fehlt ({ag}). Einrichten mit „{' '.join(plan[0][0])}“?"))):
                 for cmd in plan[0]:
                     code, out = run(cmd, timeout=180, env=plan[1])
                     print(("  ✓ " if code == 0 else "  ✗ ") + " ".join(cmd) + ("" if code == 0 else "\n    " + out.strip()[:300]))
@@ -197,7 +215,7 @@ def main():
     if a.json:
         print(json.dumps(dict(agent=ag, ok=not bad, items=res), ensure_ascii=False, indent=2))
     elif not (a.start and not [r for r in res if not r["ok"]]):
-        print(_t("design-ops · prerequisites for ", "design-ops · Voraussetzungen für ") + f"„{ag}“" + (f" · Skill {a.skill}" if a.skill else ""))
+        print(_t(f"design-ops · prerequisites for “{ag}”", f"design-ops · Voraussetzungen für „{ag}“") + (f" · Skill {a.skill}" if a.skill else ""))
         for r in res:
             mark = "✓" if r["ok"] else ("✗" if r["pflicht"] else "·")
             print(f"  {mark} {r['titel']}: {r['detail']}" + (f"\n      → {r['hinweis']}" if r["hinweis"] else ""))

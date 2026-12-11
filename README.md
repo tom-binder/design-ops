@@ -3,7 +3,26 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.1.0 · **Updated:** 10.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.3.1 · **Updated:** 11.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+
+![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
+
+## At a glance
+
+design-ops turns an AI coding agent (Claude Code, Antigravity …) into a design partner that works in phases: it interviews you until the brief holds, writes the PRD, fixes the visual direction on a few key screens, builds screens in Figma or code, critiques them against rules and your own documentation, and prepares the presentation. Every phase leaves a document in the project repo, so any fresh session can pick up where the last one stopped.
+
+- **Skills for every phase** – `dops-grill`, `dops-slices`, `dops-moodboard`, `dops-keyscreens`, `dops-wireframe`, `dops-critique`, `dops-review`, `dops-handoff` …
+- **A knowledge base with rubrics** – house rules, profiles, heuristics; each rule has a source and a budget.
+- **Check scripts instead of promises** – Markdown, Figma structure, states, prototype, references.
+- **A system that learns** – feedback gets an ID, a measure, a version, and is checked again in the next project.
+
+**Prerequisites are measured, optional tools stay optional.** `dops-doctor` checks what a skill needs and sets up only what you agree to:
+
+![dops-doctor checks the prerequisites for the dops-review skill](docs/images/doctor.png)
+
+**Comments where the design lives.** Figma comments for Figma designs; for designs in code the optional [pinpoint](https://github.com/tom-binder/pinpoint) puts pins straight into the browser – with the same prefixes, statuses and review chain. Without it, comments go through chat.
+
+![pinpoint on a coded design: pins on elements, a thread with the agent's reply marked as implemented](docs/images/review-code.png)
 
 ---
 
@@ -12,16 +31,16 @@ Phase model following Matt Pocock's pattern: interview → specification → ver
 1. **One artefact per phase.** Every phase ends with a document that describes the current state so that a fresh AI session can continue without prior knowledge.
 2. **The repo is the source.** Chat histories are ephemeral. What is not in the repo does not exist.
 3. **Reference, don't duplicate.** Handoffs point to the PRD, CONTEXT and DDRs by path – they do not copy content.
-4. **One thinking phase, one context window.** Phases 1–3 run in one uninterrupted session. The context is cleared only after the slices (handoff #1).
+4. **One thinking phase, one context window.** Discovery and the first structure run in one uninterrupted session: phases 1–3 (`lofi-hifi`) or 1–3a (`hifi`/`code`); then handoff #1. On `hifi`/`code` moodboard and key screens get their own session up to the direction approval (handoff #2), then full flows and slices.
 5. **One session per slice.** During execution (phase 6) every slice gets a fresh session with the PRD + slice file.
-6. **Structure before styling.** IA and flows before visual design.
+6. **Structure before styling, direction before volume.** IA and flows come before the visual design of the whole. On `hifi`/`code` a flow skeleton is enough to fix the design direction on 2–3 key screens (phase 4a) – full flows, slices and screens follow on a language that has been approved (FB-014).
 7. **Everything is a component (Atomic Design).** Screens are components; presentation and prototype use instances. Structure grows in **two build stages**: flat until the freeze (tokens, atoms, molecules, screens with auto layout, at most 3 instance levels), full afterwards (organisms, templates, slots). Widths follow the container or the content (FILL/HUG). Target structure: `knowledge/rubrics/component-architecture.md`.
 8. **DESIGN.md is the source, Figma is derived.** Tokens flow DESIGN.md → Figma variables, never the other way round (drift protection).
 9. **Keep Markdown clean:** a blank line before every table; frontmatter is valid YAML – checked with `bin/check-md.py` before every commit. Always quote string values containing a colon, comma or special characters (Obsidian/Dataview break otherwise).
 10. **Decisions are visible.** Every non-trivial design decision → Design Decision Record (DDR).
 11. **System and project are separate.** Project specifics belong in the project repo. Process improvements flow back into `design-ops` via commit + CHANGELOG.
 12. **Decisions as a questionnaire.** When two or more decisions are pending (triage, measures, variants, open questions), the agent automatically asks them as an interactive questionnaire (the agent's questionnaire tool, see "AI tools": up to 4 questions per round with 2–4 options, the recommendation first marked "(recommended)", free text always possible; more items → several rounds). The agent does not decide unanswered items itself – it asks again or keeps them open. Without a questionnaire tool: a numbered list with one recommendation per item.
-13. **Save points.** Git commit in the project **at the end of each phase** (title "Phase <n>: …"; phase 7 at the design freeze) – in the `design-ops` system per version. In Figma a **named version** at the end of every session that changed Figma, and as a "before" version ahead of major rework (`bin/figma-save-version.js`, title "<phase/round> · <short>", description with the last commit); title in the log line of `STATUS.md`. Remote backup: the system in a private GitHub repo (pushed per version) plus a cleaned public edition (`bin/dops-export-public.py`); projects optionally in a private repo (`dops-grill` asks), pushed after each phase commit.
+13. **Save points.** Git commit in the project **at the end of each phase** (title "Phase <n>: …"; phase 7 at the design freeze) – in the `design-ops` system per version. In Figma a **named version** at the end of every session that changed Figma, and as a "before" version ahead of major rework (Figma MCP tool `save_file_version`, title "<phase/round> · <short>", description with the last commit; `figma.saveVersionHistoryAsync` inside `use_figma` does nothing); title in the log line of `STATUS.md`. Remote backup: the system in a private GitHub repo (pushed per version) plus a cleaned public edition (`bin/dops-export-public.py`); projects optionally in a private repo (`dops-grill` asks), pushed after each phase commit.
 14. **Language-neutral.** What the AI reads is English (skills, `AGENTS.md`, knowledge base); chat, project documents, Figma texts and script output are in the configured language (`bin/dops-config.py`: OS language → `~/.config/design-ops/config` → project `STATUS.md` → `language`). Identifiers read by scripts are English and fixed; German names remain valid as aliases – `knowledge/identifiers.md`.
 
 ---
@@ -33,10 +52,14 @@ Phase model following Matt Pocock's pattern: interview → specification → ver
 | 0 Setup | Create the project from the template | `AGENTS.md`, `STATUS.md` | `new-project.sh` |
 | 1 Discovery | (optionally desk research first: domain, vendors, standard features, search intents, screens) · clarify scope, audience, roles, domain | `docs/research/`, `docs/01-brief.md`, `docs/CONTEXT.md`, `docs/01-personas.md` | **`dops-research`**, `dops-grill`, `design:user-research` |
 | 2 Product definition | Requirements, platform, role/permission matrix, status model | `docs/02-prd.md` | `dops-grill` (continued), `product-management:write-spec` |
-| 3 Flows & slices | User flows, IA, prioritised vertical slices | `docs/03-flows.md`, `docs/stories/S*.md` | `dops-slices` |
-| ↳ Handoff #1 | Clear the context | `handoffs/H1-*.md` | `dops-handoff` |
+| 3a Flow skeleton – fidelity path `hifi`/`code` | IA in a few lines, core flows as a list, **choice of 2–3 key screens** covering the visual vocabulary | `docs/03-flows.md` → Key screens | `dops-slices` (mode 3a), `methods/key-screens.md` |
+| ↳ Handoff #1 (`hifi`/`code`) | Clear the context | `handoffs/H1-*.md` | `dops-handoff` |
+| 3 Flows & slices (`hifi`/`code`: after 4a) | User flows, IA, prioritised vertical slices | `docs/03-flows.md`, `docs/stories/S*.md` | `dops-slices` |
+| ↳ Handoff #1 (`lofi-hifi`) · #3 (`hifi`/`code`) | Clear the context | `handoffs/H1-*.md` | `dops-handoff` |
 | 3b Structure (low-fi) – only fidelity path `lofi-hifi` | Greyscale wireframes with real terms, auto layout and components; screens as component sets with all states, flows as step sequences; rounds L1, L2 (critique without style rules); transition to hi-fi **without rebuilding** (same component names and variable roles) | Figma "Wireframe Kit", "Screens", "Flows"; `reviews/L<n>.md` | **`dops-wireframe`**, `figma-wireframe-kit.js`, `figma-state-coverage.js`, `dops-critique` (scope `lofi`) → `dops-review` |
-| 4 Visual foundation | **Moodboard** (own references, or developed in dialogue with AI research, screenshots, Figma moodboard) → style analysis → values, colours, typography, spacing, effects, component rules | `docs/moodboard/`, `docs/DESIGN.md`, `docs/tokens.json` | **`dops-moodboard`**, `frontend-design`, `design:design-system` |
+| 4 Visual foundation | **Moodboard** (own references, or developed in dialogue with AI research, screenshots, Figma moodboard) → style analysis → values, colours, typography, spacing, effects, component rules | `docs/moodboard/`, `docs/DESIGN.md`, `docs/tokens.json`; where it lives: `STATUS.md` → `moodboard` (`both` default: design tool leads, vault minimum) | **`dops-moodboard`**, `frontend-design`, `design:design-system` |
+| 4a Key screens – `hifi`/`code` (optional `lofi-hifi`) | **Design direction** on 2–3 key screens in hi-fi with real content; rounds K1–K3 via Figma comments; at the **direction approval** reconcile once: DESIGN.md final, direction DDR, PNG exports; screens are harvested in 5b/6 | Figma "Key Screens", `docs/key-screens/`, `docs/DESIGN.md` 1.0.0, `reviews/K<n>.md` | **`dops-keyscreens`**, `dops-critique` (optional) |
+| ↳ Handoff #2 (`hifi`/`code`) | Clear the context | `handoffs/H2-*.md` | `dops-handoff` |
 | 5 Content | UX copy, sample data, imagery | `docs/05-content.md` | `design:ux-copy` |
 | 5b Component API | Define properties, variants, slots, variables and states for every component – **before** building; approval by the designer | `docs/DESIGN.md` → Component API | `rubrics/component-architecture.md` |
 | 6 Screens | Build components **according to the API**, then screens by configuration – **build stage 1**: tokens → atoms → molecules → (shared organisms without slots) → pages (screens as component sets, auto layout, widths FILL/HUG); organisms, templates and slots only in stage 2 after the freeze | Figma library, page "Screens", slice pages with instances | `figma-use`, `figma-generate-library`, `figma-generate-design` |
@@ -51,9 +74,9 @@ Phase model following Matt Pocock's pattern: interview → specification → ver
 
 | Path | Phase sequence | When |
 |---|---|---|
-| `lofi-hifi` | 0–3 → H1 → **3b** (L1, L2) → 4 → 5 → 5b → 6 → 7 → 8 | Structure, flows or states uncertain; several roles; early stakeholder rounds |
-| `hifi` | 0–3 → H1 → 4 → 5 → 5b → 6 → 7 → 8 | Structure clear, time very short |
-| `code` | 0–3 → H1 → (3b as HTML) → 4 → 5 → 5b → 6 in code → 7 → 8 | The result will be code anyway. **Gap:** the Figma check scripts do not apply; code check tools (axe, tokens → CSS) are on the roadmap |
+| `lofi-hifi` | 0–3 → H1 → **3b** (L1, L2) → 4 → (4a optional) → 5 → 5b → 6 → 7 → 8 | Structure, flows or states uncertain; several roles; early stakeholder rounds |
+| `hifi` | 0–2 → **3a** → H1 → 4 → **4a** (K1–K3) → H2 → 3 → H3 → 5 → 5b → 6 → 7 → 8 | Structure clear, time short; direction fixed on key screens first |
+| `code` | 0–2 → **3a** → H1 → 4 → **4a** as HTML → H2 → 3 → H3 → (3b as HTML) → 5 → 5b → 6 in code → 7 → 8 | The result will be code anyway. Comments in the browser with **pinpoint** (same review chain as Figma). **Gap:** the Figma check scripts do not apply; code check tools (axe, tokens → CSS) are on the roadmap |
 
 **Design system** – an existing one (which) or a custom one: provisionally in `dops-grill` block 5c, finally as a DDR after the coverage check in `dops-slices`; `STATUS.md` → `design_system`, consequences for phases 3b–7 in `knowledge/methods/design-system-choice.md`.
 
@@ -107,6 +130,7 @@ design-ops is not tied to a specific AI tool: process, knowledge and templates a
 | Web search, page fetch | WebSearch, WebFetch | the agent's built-in search | built-in search |
 | Browser (screenshots) | Claude in Chrome, built-in browser, Playwright | Antigravity browser agent | Playwright or similar |
 | Read/write Figma | Figma MCP (`use_figma`) + Figma plugin skills | set up the Figma MCP server (`use_figma`) | Figma MCP server |
+| Comments on coded designs | **pinpoint** (`npm install -g github:tom-binder/pinpoint`, checked by `dops-doctor.py --only pinpoint`) – proxy/static server with browser overlay, CLI for agents | same | same (Node ≥ 18) |
 
 **Set up prerequisites:** `bin/dops-doctor.py` checks per tool Python, Git, the dops skills, the Figma MCP server, Figma skills and the Figma token, and sets up what is missing – own skills without asking, MCP servers/plugins after "y" (Claude Code: `claude mcp add`/`claude plugin install`; Antigravity: `agy mcp add` or an entry in `~/.gemini/config/mcp_config.json` with backup), tokens never automatically. `start.command` runs it at start (once per 24 h); agents ask in the chat and then call `--fix --only <id> --yes`.
 **Choose the tool:** `DOPS_AGENT` (environment) or permanently `python3 bin/dops-config.py set agent agy`; default `claude`.
@@ -146,7 +170,7 @@ design-ops/
 └── bin/                 # tools: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
-                         #   figma-save-version.js, refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py
+                         #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py
 ```
 
 ## External skills (load when needed)

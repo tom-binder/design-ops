@@ -12,6 +12,7 @@ description: "design-ops refinement phase – runs a review round: collects Figm
 **Prerequisites:** `python3 "$DOPS_HOME/bin/dops-doctor.py" --skill dops-review` – if something is missing, ask the designer and only after consent run `--fix --only <id> --yes` (AGENTS.md → Prerequisites).
 1. Project: `STATUS.md`, `AGENTS.md`, `reviews/README.md` (prefixes, reply format), `reviews/R<n>-findings.md` (if present), Figma way of working from `design/README.md` + `design/figma/state.json` (gotchas).
 2. Fetch comments fresh: `python3 "$DOPS_HOME/bin/figma-comments.py" list --out reviews/R<n>-comments.md --json reviews/R<n>-comments.json`
+   **Coded designs** (`fidelity: code`, key screens as HTML, or a project with `reviews/pinpoint.json`): `pinpoint list --out reviews/R<n>-comments.md --json reviews/R<n>-comments.json` – `pinpoint` (code comment tool, schema `pinpoint/1`; store `reviews/pinpoint.json`), same table shape; the No. is pinpoint's `#<n>`. Designer reviews in the browser via `pinpoint serve --target <dev-port>` (or `--dir <folder>`). pinpoint is optional (template `AGENTS.md` → Optional tools): if missing, inform and ask; fallback without it: comments in chat with screenshot and element description.
 3. **`reviews/regressions.md`** – error classes that have been reported before; re-measured in **every** round.
 4. Knowledge base only targeted: the rubric sections named in the finding (`$DOPS_HOME/knowledge/`).
 
@@ -32,7 +33,7 @@ One table over **all** open points (designer comments + AI findings + replies in
 Designer prefixes without brackets (`D:`, `D!:`, `?:` – the earlier notation `[D]` means the same); AI findings with `[AI-…]` (older threads: `[KI-…]`). Answer `?:` first (in chat), then present the batch. **Decisions as a questionnaire** (principle 12): ask all `present` points and correction requests as an interactive questionnaire – one question per point with the options from the triage (recommendation first), up to 4 per round. Do not decide unanswered points yourself: follow up or `defer`. **The designer confirms the batch as a whole** or corrects individual rows. Implement nothing before that except `direct` points, if the designer has explicitly allowed it.
 
 ## 2. Implement
-- **Before version:** before the first change run `$DOPS_HOME/bin/figma-save-version.js` via `use_figma` – title "R<n> · before" (low-fi "L<n> · before"); before expanding to stage 2 "Build stage 2 · before" (titles in `docs_language`).
+- **Before version:** before the first change save a version with the Figma MCP save-version tool (`save_file_version`: file key, title, description) – title "R<n> · before" (low-fi "L<n> · before"); before expanding to stage 2 "Build stage 2 · before" (titles in `docs_language`).
 - **Architecture first:** if there are open `KA` findings (component architecture), componentise **before** all other fixes (target structure `knowledge/rubrics/component-architecture.md`, according to `STATUS.md` → `build_stage`): at stage 1 only atoms/molecules and shared organisms without slots, at stage 2 extract missing organisms/templates → screens as component sets on page `Screens` → slice pages show instances → screenshot comparison before/after (no visual change). Afterwards fixes **in the main components**, never in instances. While doing so switch widths to FILL/HUG where `fixedWidth` hits (KA11).
 - **Expand to stage 2** (once, after the design freeze, before phase 8): extract organisms and templates with slots, switch screen variants to them, screenshot comparison before/after (no visual change), structure audit with raised `MAX_DEPTH`; `STATUS.md` → `build_stage: 2`. Confirm with the designer first.
 - **Order:** source before derivation. Token/component change first in `docs/DESIGN.md` (+ `docs/tokens.json`), then Figma variables/components, then screens.
@@ -61,11 +62,12 @@ Exactly one reply per thread (`figma-comments.py reply --comment-id <id> --messa
 - `↷ deferred – <reason> (review log R<n>)`
 - `✗ not implemented – <reason>`
 The API cannot resolve threads – the designer resolves them in Figma (or leaves them open if they disagree).
+**Coded designs:** `pinpoint reply <n> "<text>" --status implemented` (deferred/not implemented: no status, or `--status question` when waiting for the designer). Never set `resolved` – the designer checks `implemented` pins in the browser and resolves them.
 
 ## 5. Wrap-up
 - `reviews/R<n>.md` (in `docs_language`): triage table with results, changed frames, changed documents, open points, **measurement results (structure, visual, prototype chain if applicable)**.
 - **Check the stop criterion:** open findings with severity ≥ 3? → recommend the next round (`dops-critique` in a new session); otherwise propose a **design freeze**.
 - `python3 "$DOPS_HOME/bin/check-md.py" --fix .` – must report "OK" (frontmatter YAML, blank lines before tables).
-- **Figma version** (README principle 13): `$DOPS_HOME/bin/figma-save-version.js` via `use_figma` – "R<n> · implementation" (low-fi "L<n> · implementation"; in `docs_language`), title into the log line.
+- **Figma version** (README principle 13): the Figma MCP save-version tool (`save_file_version`: file key, title, description) – "R<n> · implementation" (low-fi "L<n> · implementation"; in `docs_language`), title into the log line.
 - Time: `python3 "$DOPS_HOME/bin/dops-time.py" stop --phase 7 --runde R<n>` (low-fi: `--phase 3b --runde L<n>`).
 - `STATUS.md` (phase, log, freeze entry if applicable). **Commit only at phase end** (README principle 13): at design freeze "Phase 7: Refinement R1–R<n>, freeze" (low-fi: after the last L round "Phase 3b: …"); then also the Figma version "Freeze".

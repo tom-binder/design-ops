@@ -22,11 +22,21 @@ from collections import defaultdict
 from datetime import datetime
 
 API = "https://api.figma.com/v1"
-# Prefixes: designer „D:“, „d!:“, „?:“ (since 0.6.2, no brackets); AI findings „[AI-D]“, „[AI-L!]“ (German alias „[KI-D]“);
-# older form „[D]“, „[D!]“ still recognised. Codes are language-neutral (knowledge/identifiers.md).
-PREFIX = re.compile(r"^\s*(?:\[(?P<ki>(?:AI|KI)-)?(?P<typ>[DCLEM?])(?P<blocker>!)?\]"
-                    r"|(?P<typ2>[DCLEMdclem?])(?P<blocker2>!)?\s?:)\s*")
-TYP = {"D": t("Design"), "C": t("Content"), "L": t("Logic", "Logik"), "E": t("Decision", "Entscheidung"), "?": t("Question", "Frage"), "M": t("Manually changed", "Manuell geändert")}
+# Prefixes follow the shared comment schema pinpoint/1 (pinpoint repo, schema/SCHEMA.md; FB-016):
+# designer „D:“, „d!:“, „?:“, also word aliases „design:“, „ux!:“, „content:“, „frage:“ …; AI findings „[AI-D]“, „[AI-L!]“
+# (German alias „[KI-D]“); older form „[D]“, „[D!]“. Only known aliases count („E-Mail: …“ stays plain text).
+SCHEMA = "pinpoint/1"
+TYPES = {  # canonical → aliases (first = short code); keep in sync with pinpoint src/schema.js
+    "design": ["D", "ux", "gestaltung"], "content": ["C", "text", "copy", "inhalt"], "logic": ["L", "logik"],
+    "decision": ["E", "dec", "entscheidung"], "question": ["?", "Q", "frage"], "bug": ["B", "fehler"],
+    "a11y": ["A", "barrierefreiheit"], "idea": ["I", "idee"], "manual": ["M", "manuell"],
+}
+ALIAS = {a.lower(): k for k, al in TYPES.items() for a in [k] + al}
+BRACKET = re.compile(r"^\s*\[(?P<ki>(?:AI|KI)-)?(?P<typ>[A-Za-z?]+)(?P<blocker>!)?\]\s*")
+COLON = re.compile(r"^\s*(?P<typ>[A-Za-zÄÖÜäöü?][\wÄÖÜäöüß]*|\?)(?P<blocker>!)?\s?:\s*")
+TYP = {"design": t("Design"), "content": t("Content", "Inhalt"), "logic": t("Logic", "Logik"), "decision": t("Decision", "Entscheidung"),
+       "question": t("Question", "Frage"), "bug": t("Bug", "Fehler"), "a11y": t("Accessibility", "Barrierefreiheit"),
+       "idea": t("Idea", "Idee"), "manual": t("Manually changed", "Manuell geändert")}
 
 def token():
     t = os.environ.get("FIGMA_PAT")
@@ -71,12 +81,14 @@ def node_names(key, ids):
     return names
 
 def parse(msg):
-    m = PREFIX.match(msg or "")
-    if not m:
-        return {"praefix": "", "typ": t("no prefix", "ohne Präfix"), "von_ki": False, "blocker": False, "text": (msg or "").strip()}
-    typ = (m.group("typ") or m.group("typ2")).upper()
-    return {"praefix": m.group(0).strip(), "typ": TYP[typ], "von_ki": bool(m.group("ki")),
-            "blocker": bool(m.group("blocker") or m.group("blocker2")), "text": msg[m.end():].strip()}
+    msg = msg or ""
+    for rx in (BRACKET, COLON):
+        m = rx.match(msg)
+        canon = m and ALIAS.get(m.group("typ").lower())
+        if canon:
+            return {"praefix": m.group(0).strip(), "typ": TYP[canon], "type": canon, "von_ki": bool(m.groupdict().get("ki")),
+                    "blocker": bool(m.group("blocker")), "text": msg[m.end():].strip()}
+    return {"praefix": "", "typ": t("no prefix", "ohne Präfix"), "type": None, "von_ki": False, "blocker": False, "text": msg.strip()}
 
 def fmt_date(s):
     try:

@@ -17,6 +17,8 @@ Prozess-Feedback gehört **nicht** in Figma-Kommentare (die sind für das Produk
 
 Feedback-Notizen und FB-Dateien werden in der Sprache der Person geschrieben, die das Feedback gibt; sie werden nicht übersetzt.
 
+**Projekte mit eigener Kopie** (`.design-ops`, seit 1.4.0): `dops-feedback` und `dops-retro` schreiben in den Ordner `feedback/` des Projekts. Zum Übernehmen `dops-improve` in diesem Repo starten und das Projekt nennen.
+
 ## Lebenszyklus eines Feedback-Punkts
 `offen` → `Maßnahme umgesetzt (Version)` → `wirksam` | `nachschärfen`
 - Jeder Punkt hat eine ID (`FB-001.3`), eine vermutete **Ursache**, eine **Maßnahme**, den **Ort im System** und die **Version**.

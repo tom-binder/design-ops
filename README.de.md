@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.3.1 · **Stand:** 11.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.4.0 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 
@@ -97,12 +97,31 @@ Status-Werte in `STATUS.md`: `offen` · `in Arbeit` · `Review` · `abgeschlosse
 ## Nutzung
 
 ```bash
-# Einmalig: Skills global verfügbar machen + Git initialisieren
-./install.sh
-
-# Neues Projekt anlegen
+# Neues, eigenständiges Projekt anlegen
 ./new-project.sh <projekt-slug> "<Projektname>"
 ```
+
+`./install.sh` (globale Skill-Links) ist nur noch für die Wartung von design-ops selbst und für Projekte von vor 1.4.0 nötig.
+
+### Eigenständige Projekte (seit 1.4.0)
+
+Jedes neue Projekt bekommt eine eigene Kopie des Systems mit fester Version und läuft ohne dieses Repo – auf einem anderen Rechner, bei anderen Personen oder in der Cloud:
+
+```
+mein-projekt/
+├── .design-ops/       # skills, bin, knowledge, VERSION – nicht bearbeiten
+├── .claude/skills/    # relative Links auf .design-ops/skills (Claude Code)
+├── .agents/skills/    # dasselbe für Antigravity und andere Agenten
+├── AGENTS.md · STATUS.md · docs/ · reviews/ …
+```
+
+- **Parallel arbeiten:** Jedes Projekt behält seine Version; eine Änderung hier wirkt nicht auf laufende Projekte.
+- **Aktualisieren** (im Projekt, wann du willst): `python3 .design-ops/bin/dops-vendor.py --update`, danach committen. Geholt wird die beim Anlegen vermerkte Quelle oder `--from <Pfad|Git-URL>`. Von Hand geänderte Dateien stoppen das Update. `--status` zeigt Version und Änderungen.
+- **Nicht enthalten:** MCP-Server (Figma), Anmeldungen und Tokens – die richtet jede Person selbst ein; `.design-ops/bin/dops-doctor.py` zeigt, was fehlt.
+- **Feedback** bleibt im Projekt (`feedback/`), bis `dops-improve` es hier übernimmt.
+- **Globale Skills:** In Claude Code haben Skills in `~/.claude/skills` Vorrang vor gleichnamigen Projekt-Skills. Sobald kein älteres Projekt sie mehr braucht: `./install.sh --unlink`.
+- **Älteres Projekt nachrüsten:** `python3 bin/dops-vendor.py <projekt>`, danach in dessen `AGENTS.md` und `start.command` `$DOPS_HOME` = `.design-ops` setzen.
+- **Linux/Cloud:** Agenten direkt starten (`claude`); `start.command` und `dops-start` sind für macOS gemacht. Unter Windows muss Git Symlinks anlegen dürfen.
 
 Danach im Projektordner den KI-Agenten starten. `AGENTS.md` lädt Prozess und Status automatisch.
 
@@ -121,7 +140,7 @@ design-ops hängt an keinem bestimmten KI-Werkzeug: Prozess, Wissen und Vorlagen
 | Fähigkeit | Claude Code | Antigravity | anderes Werkzeug |
 |---|---|---|---|
 | Loader (Regeln) | `CLAUDE.md` → importiert `AGENTS.md` | liest `AGENTS.md` direkt | `AGENTS.md` (Standard vieler Agenten) oder Datei, die darauf verweist |
-| Skills | `~/.claude/skills/` | `~/.gemini/config/skills/` (global) bzw. `.agents/skills/` (Projekt) | Ordner mit `SKILL.md`; Pfad per `DOPS_SKILL_DIRS` an `install.sh` |
+| Skills | `.claude/skills/` (Projekt) bzw. `~/.claude/skills/` (global) | `.agents/skills/` (Projekt) bzw. `~/.gemini/config/skills/` (global) | Ordner mit `SKILL.md`; Pfad per `DOPS_SKILL_DIRS` an `install.sh` |
 | Skill aufrufen | `/dops-…` | Skill-Namen im Prompt nennen (Auswahl über die Beschreibung) | Skill-Namen nennen |
 | Start mit Prompt | `start.command`, Prompt wird übergeben | `DOPS_AGENT=agy` (CLI) oder `app:Antigravity` (IDE) – Prompt in der Zwischenablage | `DOPS_AGENT=<befehl>` bzw. `app:<App>` |
 | Fragebogen-Werkzeug (Prinzip 12) | `AskUserQuestion` | falls nicht vorhanden: nummerierte Liste mit Empfehlung je Punkt | ebenso |
@@ -142,7 +161,7 @@ design-ops hängt an keinem bestimmten KI-Werkzeug: Prozess, Wissen und Vorlagen
 | Projekt-Dokumente, Figma-Kommentare und -Beschriftungen, Skriptausgaben (Deutsch/Englisch, sonst Englisch) | `docs_language` | `python3 bin/dops-config.py set language de-AT`; je Projekt `STATUS.md` → `language` |
 | UI-Texte des Produkts | UI-Sprache aus dem PRD | `dops-grill` |
 
-Ohne Einstellung gilt die Systemsprache (macOS). `python3 bin/dops-config.py show` zeigt die aufgelösten Werte samt Datums- und Zahlenformat und `dops_home`. Neue Projekte starten mit englischen Vorlagen; `dops-grill` übersetzt sie einmal in `docs_language` und lässt die Kennungen unverändert. Andere Ablageorte: `dops-config.py set dops_home <Pfad>` – Projekte bekommen den Pfad beim Anlegen.
+Ohne Einstellung gilt die Systemsprache (macOS). `python3 bin/dops-config.py show` zeigt die aufgelösten Werte samt Datums- und Zahlenformat und `dops_home`. Neue Projekte starten mit englischen Vorlagen; `dops-grill` übersetzt sie einmal in `docs_language` und lässt die Kennungen unverändert. Andere Ablageorte: `dops-config.py set dops_home <Pfad>`; Projekte mit eigener Kopie nutzen immer diese Kopie.
 
 **Hinweis:** Regeln und Rubriken sind mit Claude erprobt. Ein Projekt bleibt bei einem Werkzeug; die Retro vergleicht Qualität und Zeit je Werkzeug. Die Prüfskripte messen unabhängig vom Modell.
 
@@ -154,8 +173,8 @@ Ohne Einstellung gilt die Systemsprache (macOS). `python3 bin/dops-config.py sho
 design-ops/
 ├── README.md            # dieses Dokument
 ├── CHANGELOG.md
-├── install.sh           # Skill-Symlinks in die Skill-Ordner der KI-Werkzeuge + git init
-├── new-project.sh       # Projekt aus templates/project erzeugen
+├── install.sh           # globale Skill-Symlinks (Wartung, ältere Projekte) + git init; --unlink entfernt sie
+├── new-project.sh       # eigenständiges Projekt aus templates/project erzeugen
 ├── templates/project/   # Projekt-Skelett
 ├── skills/              # eigene Skills (Präfix dops-)
 ├── knowledge/           # Wissensbasis (Englisch): Rubriken, Haus-Kern, Gestaltungsprofile, Standards (Index: knowledge/INDEX.md, Kennungen: knowledge/identifiers.md)
@@ -167,7 +186,8 @@ design-ops/
 └── bin/                 # Werkzeuge: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
-                         #   figma-save-version.js (veraltet), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py
+                         #   figma-save-version.js (veraltet), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
+                         #   dops-vendor.py (Systemkopie in Projekten: anlegen, aktualisieren, Status)
 ```
 
 ## Externe Skills (bei Bedarf laden)

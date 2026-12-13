@@ -15,6 +15,14 @@ Experience becomes an **evidenced** system improvement. Not a list of impression
 2. Project: `STATUS.md` (log), `reviews/R*.md`, all `reviews/*-comments*.json` (older projects: `*-kommentare*.json`), `docs/decisions/` (count, origin)
 3. `$DOPS_HOME/CHANGELOG.md` (which measures since the last retro)
 
+**Where results go:** if `$DOPS_HOME/vendor.json` exists, this is a project with its own copy of design-ops (FB-017). Then:
+- Read and write feedback in the **project's** `feedback/` (`inbox.md`, `FB-<project>.md`, `RETRO-<project>.md`), never in `$DOPS_HOME`. Leave out the numbers – `dops-improve` assigns them when taking over.
+- The system's FB files and `CHANGELOG.md` are not available: skip step 6 unless the designer names the earlier measures.
+- Steps 7–8 end with **approved proposals** in `RETRO-<project>.md`; step 9 (implementing) happens in the design-ops repo with `dops-improve`. Tell the designer this, with the path of both files.
+- Check with `python3 "$DOPS_HOME/bin/check-md.py" --fix .`
+
+Otherwise (design-ops repo) the paths below apply as written.
+
 ## Procedure
 1. **Take in feedback:** save the designer's statements (conversation + inbox) verbatim → `FB-<nnn>-<project>.md`, one point per criticism, ID `FB-<nnn>.<k>`. Empty the inbox afterwards.
 2. **Deduplicate comments:** merge all JSON exports, thread IDs only once; separate the designer's root comments from `[AI-…]` (older exports: `[KI-…]`).

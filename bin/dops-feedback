@@ -1,10 +1,24 @@
-#!/bin/zsh
-# design-ops: capture process feedback without interrupting the flow.
-# Usage: dops-feedback "note"   → appends to $DOPS_HOME/feedback/inbox.md (project = git repo name of the current folder)
-L="$(python3 "${0:A:h}/dops-config.py" get chat_language 2>/dev/null)"
-msg() { [[ "$L" == de* ]] && echo "$2" || echo "$1"; }
-[[ -z "$1" ]] && { msg 'Usage: dops-feedback "note"' 'Nutzung: dops-feedback "Notiz"'; exit 1; }
-root="${0:A:h:h}"
-proj=$(git rev-parse --show-toplevel 2>/dev/null); proj=${proj:t}; [[ -z "$proj" ]] && proj="–"
-print -r -- "- $(date '+%Y-%m-%d %H:%M') · $proj · $*" >> "$root/feedback/inbox.md"
-msg "Feedback noted ($proj)." "Feedback notiert ($proj)."
+#!/usr/bin/env python3
+"""design-ops: capture process feedback without interrupting the flow.
+Usage: dops-feedback "note"
+Writes to feedback/inbox.md – of the design-ops repo, or of the project if this is a project copy (.design-ops, FB-017).
+Project name = git repo name of the current folder."""
+import datetime, pathlib, subprocess, sys
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
+from dops_i18n import CHAT_DE
+
+ROOT = pathlib.Path(__file__).resolve().parent.parent
+msg = lambda en, de: print(de if CHAT_DE else en)
+note = " ".join(sys.argv[1:]).strip()
+if not note:
+    msg('Usage: dops-feedback "note"', 'Nutzung: dops-feedback "Notiz"'); sys.exit(1)
+r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
+vendored = (ROOT / "vendor.json").exists()
+project = ROOT.parent.name if vendored else (pathlib.Path(r.stdout.strip()).name if r.returncode == 0 else "–")
+inbox = (ROOT.parent if vendored else ROOT) / "feedback" / "inbox.md"
+if not inbox.exists():
+    inbox.parent.mkdir(parents=True, exist_ok=True)
+    inbox.write_text("# Feedback inbox\n\n> Process feedback for design-ops. Format: `- YYYY-MM-DD HH:MM · <project> · <note>` (written by `dops-feedback`).\n\n", encoding="utf-8")
+with inbox.open("a", encoding="utf-8") as f:
+    f.write(f"- {datetime.datetime.now():%Y-%m-%d %H:%M} · {project} · {note}\n")
+msg(f"Feedback noted ({project}).", f"Feedback notiert ({project}).")

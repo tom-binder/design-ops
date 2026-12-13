@@ -2,6 +2,13 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.4.0 – 13.12.2026
+Basis: **FB-017** (13.12.2026).
+- **Self-contained projects** (FB-017.1): `new-project.sh` puts a versioned copy of the system (`skills`, `bin`, `knowledge`, README) into `<project>/.design-ops`, with relative links in `.claude/skills` and `.agents/skills`. No absolute paths any more; projects run without the design-ops repo, in parallel on different versions, for other people and in the cloud. New `bin/dops-vendor.py`.
+- **Update on request** (FB-017.2): `dops-vendor.py --update [--from <path|git-url>]` in the project; stops on files changed by hand (`--force` overwrites), `--status` shows version and changes. Nothing is committed automatically.
+- **Feedback from projects** (FB-017.3): in a project copy, `dops-feedback` and `dops-retro` write into the project's `feedback/`; `dops-improve` takes it over. `dops-improve` and the release tools are not copied. `dops-feedback` is now Python (runs without zsh).
+- **The copy wins** (FB-017.4): `dops-config.py` ignores a global `dops_home` inside a project copy; `dops-doctor.py` checks the project's skill links, uses one 24-h stamp per project and reports global dops skills that hide the project's version; `install.sh --unlink` removes the global links. `check-md.py` skips `.design-ops`.
+
 ## 1.3.1 – 11.12.2026
 Basis: **FB-016.4, FB-016.5** (11.12.2026).
 - **Optional tools stay optional** (FB-016.4): new rule in `AGENTS.md` and in the project template `AGENTS.md` – fetch an optional tool (e.g. pinpoint) only when a step needs it, tell the designer in one sentence what it does and costs, ask, install only after yes; otherwise use the fallback and never block the phase. Fallback sentences in `dops-review`, `dops-critique`, `dops-keyscreens`, `dops-wireframe`.

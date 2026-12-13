@@ -6,6 +6,7 @@ Resolution order for each language key:
   2. ~/.config/design-ops/config (key=value lines)
   3. operating-system language (macOS AppleLanguages, else $LANG), fallback en
 `chat_language` defaults to `language`. `docs_language` = `language`.
+`dops_home`: inside a project copy (.design-ops) always that copy, else config > $DOPS_HOME > this repo.
 
 Usage:
   dops-config.py show [--json]        resolved values incl. date/number format and DOPS_HOME
@@ -85,7 +86,8 @@ def resolve():
     base = lang.split("-")[0]
     region = "-".join(lang.split("-")[i] for i in (0, -1)) if "-" in lang else lang
     fmt = FORMATS.get(region) or FORMATS.get(base) or FORMATS["en"]
-    home = cfg.get("dops_home") or os.environ.get("DOPS_HOME") or str(ROOT)
+    # A project copy (.design-ops, FB-017) always uses itself – never the version a global setting points to.
+    home = str(ROOT) if (ROOT / "vendor.json").exists() else (cfg.get("dops_home") or os.environ.get("DOPS_HOME") or str(ROOT))
     return {"language": lang, "language_source": src, "docs_language": lang, "chat_language": chat,
             "date_format": fmt[0], "decimal_separator": fmt[1], "thousands_separator": fmt[2], "quotes": fmt[3],
             "dops_home": home, "agent": os.environ.get("DOPS_AGENT") or cfg.get("agent") or "claude",

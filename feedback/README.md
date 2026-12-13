@@ -17,6 +17,8 @@ Process feedback does **not** belong in Figma comments (those are for the produc
 
 Feedback notes and FB files are written in the language of the person giving the feedback; they are not translated.
 
+**Projects with their own copy** (`.design-ops`, since 1.4.0): `dops-feedback` and `dops-retro` write into the project's own `feedback/` folder. To bring it into the system, start `dops-improve` in this repo and name the project.
+
 ## Lifecycle of a feedback item
 `open` → `measure implemented (version)` → `effective` | `needs tightening`
 - Every item has an ID (`FB-001.3`), a presumed **cause**, a **measure**, the **place in the system** and the **version**.

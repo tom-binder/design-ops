@@ -16,7 +16,7 @@ Usage:
 Consent rule: own skills (symlinks, reversible) without asking; MCP servers and plugins only after "y" or --yes;
 tokens/secrets never – the command to run yourself is shown instead.
 """
-import argparse, json, os, pathlib, re, shutil, subprocess, sys, time
+import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dops_i18n import t as _t
 
@@ -24,7 +24,9 @@ ROOT = pathlib.Path(__file__).resolve().parent.parent
 HOME = pathlib.Path.home()
 CFG = HOME / ".config" / "design-ops"
 FIGMA_URL = "https://mcp.figma.com/mcp"
-SKILL_DIRS = {"claude": HOME / ".claude" / "skills", "agy": HOME / ".gemini" / "config" / "skills"}
+GLOBAL_SKILL_DIRS = {"claude": HOME / ".claude" / "skills", "agy": HOME / ".gemini" / "config" / "skills"}
+VENDORED = (ROOT / "vendor.json").exists()   # project copy .design-ops (FB-017): skills are linked in the project, not globally
+SKILL_DIRS = {"claude": ROOT.parent / ".claude" / "skills", "agy": ROOT.parent / ".agents" / "skills"} if VENDORED else GLOBAL_SKILL_DIRS
 
 # Welche Skills was brauchen (Pflicht = ohne geht der Skill nicht)
 NEEDS = {
@@ -32,7 +34,7 @@ NEEDS = {
     "dops-review": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-moodboard": [], "dops-keyscreens": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-grill": ["github"],
     "dops-retro": ["figma-token"], "dops-research": [],
 }
-BASE = ["python3", "git", "dops-skills"]
+BASE = ["python3", "git", "dops-skills"] + (["dops-global"] if (pathlib.Path(__file__).resolve().parent.parent / "vendor.json").exists() else [])
 
 
 def agent():
@@ -64,6 +66,15 @@ def chk_skills(ag):
         return False, _t(f"skill folder for “{ag}” unknown – pass DOPS_SKILL_DIRS to install.sh", f"Skill-Ordner für „{ag}“ unbekannt – DOPS_SKILL_DIRS an install.sh übergeben")
     missing = [s for s in own_skills() if not (d / s / "SKILL.md").exists()]
     return not missing, f"{d}" + ((_t(" – missing: ", " – fehlt: ") + ', '.join(missing)) if missing else "")
+
+
+def chk_global_skills(ag):
+    """Project copy only: global skills of the same name win over project skills (Claude Code) – versions would mix."""
+    d = GLOBAL_SKILL_DIRS.get(ag)
+    if not VENDORED or not d:
+        return True, "–"
+    both = [s for s in own_skills() if (d / s / "SKILL.md").exists()]
+    return not both, f"{d}" + (_t(f" – {len(both)} global dops skills hide this project's version", f" – {len(both)} globale dops-Skills verdecken die Version dieses Projekts") if both else "")
 
 
 def chk_figma_mcp(ag):
@@ -99,6 +110,8 @@ def fix_skills(ag):
     env = dict(os.environ)
     if ag not in SKILL_DIRS:
         return None
+    if VENDORED:
+        return [[sys.executable, str(ROOT / "bin" / "dops-vendor.py"), "--links"]], env
     if ag == "agy":
         env["DOPS_SKILL_DIRS"] = str(SKILL_DIRS["agy"])
     return [["bash", str(ROOT / "install.sh")]], env
@@ -157,7 +170,10 @@ ITEMS = {
                     hinweis="xcode-select --install"),
     "git": dict(titel="Git", pflicht=True, check=chk_cli("git"), fix=None, frage=False, hinweis="xcode-select --install"),
     "dops-skills": dict(titel=_t("design-ops skills", "design-ops-Skills"), pflicht=True, check=chk_skills, fix=fix_skills, frage=False,
-                        hinweis=str(ROOT / "install.sh")),
+                        hinweis=f"python3 {ROOT / 'bin' / 'dops-vendor.py'} --links" if VENDORED else str(ROOT / "install.sh")),
+    "dops-global": dict(titel=_t("No conflicting global dops skills", "Keine globalen dops-Skills im Weg"), pflicht=False, check=chk_global_skills, fix=None, frage=False,
+                        hinweis=_t("once no older project needs them: in the design-ops repo run ./install.sh --unlink",
+                                   "sobald kein älteres Projekt sie braucht: im design-ops-Repo ./install.sh --unlink ausführen")),
     "figma-mcp": dict(titel=_t("Figma MCP server", "Figma-MCP-Server"), pflicht=True, check=chk_figma_mcp, fix=fix_figma_mcp, frage=True,
                       hinweis=_t(f"add Figma MCP ({FIGMA_URL}) in the tool; then sign in to Figma in the agent", f"Figma-MCP ({FIGMA_URL}) im Werkzeug hinzufügen; danach im Agenten bei Figma anmelden")),
     "figma-skills": dict(titel=_t("Figma skills (figma-use …)", "Figma-Skills (figma-use …)"), pflicht=False, check=chk_figma_skills, fix=fix_figma_skills,
@@ -189,10 +205,12 @@ def main():
         add_agy_figma(); return 0
     ag = a.agent or agent()
 
-    stamp = CFG / f"doctor-ok-{ag.replace(':', '_')}"
+    # per project copy its own stamp, otherwise one project's OK would skip the check in the next one
+    own = "-" + hashlib.sha256(str(ROOT).encode()).hexdigest()[:8] if VENDORED else ""
+    stamp = CFG / f"doctor-ok-{ag.replace(':', '_')}{own}"
     if a.start and stamp.exists() and time.time() - stamp.stat().st_mtime < 86400:
         return 0
-    ids = a.only or (BASE + NEEDS.get(a.skill, []) if a.skill else list(ITEMS))
+    ids = a.only or (BASE + NEEDS.get(a.skill, []) if a.skill else [i for i in ITEMS if VENDORED or i != "dops-global"])
     if a.start:
         ids = BASE + ["figma-mcp"]
         a.fix = True

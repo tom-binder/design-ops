@@ -1,3 +1,5 @@
 .DS_Store
 .obsidian/workspace*.json
 .fuse_hidden*
+__pycache__/
+*.pyc

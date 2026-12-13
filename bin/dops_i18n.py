@@ -28,6 +28,7 @@ DATE_FORMAT = _R["date_format"]
 _PY_DATE = {"DD.MM.YYYY": "%d.%m.%Y", "YYYY-MM-DD": "%Y-%m-%d", "MM/DD/YYYY": "%m/%d/%Y", "DD/MM/YYYY": "%d/%m/%Y", "DD-MM-YYYY": "%d-%m-%Y"}
 PY_DATE = _PY_DATE.get(DATE_FORMAT, "%Y-%m-%d")
 DE = LANG.lower().startswith("de")
+CHAT_DE = _R.get("chat_language", LANG).lower().startswith("de")
 
 
 def t(en, de=None):

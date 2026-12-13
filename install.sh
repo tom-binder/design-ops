@@ -9,6 +9,18 @@ msg() { case "$L" in de*) echo "$2";; *) echo "$1";; esac; }
 TARGETS=("$HOME/.claude/skills")
 [ -d "$HOME/.gemini" ] && TARGETS+=("$HOME/.gemini/config/skills")
 if [ -n "${DOPS_SKILL_DIRS:-}" ]; then IFS=: read -ra EXTRA <<< "$DOPS_SKILL_DIRS"; TARGETS+=("${EXTRA[@]}"); fi
+# --unlink: remove the global links again (only links into this repo). Projects with their own copy
+# (.design-ops, FB-017) do not need them; in Claude Code, global skills would even hide the project's version.
+if [ "${1:-}" = "--unlink" ]; then
+  for DEST in "${TARGETS[@]}"; do
+    for l in "$DEST"/*; do
+      if [ -L "$l" ]; then
+        case "$(readlink "$l")" in "$ROOT/skills/"*) rm "$l"; msg "Link removed: $l" "Link entfernt: $l";; esac
+      fi
+    done
+  done
+  exit 0
+fi
 for DEST in "${TARGETS[@]}"; do
   mkdir -p "$DEST"
   for d in "$ROOT"/skills/*/; do

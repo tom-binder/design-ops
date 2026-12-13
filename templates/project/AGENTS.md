@@ -1,6 +1,6 @@
 # {{PROJECT_NAME}} – project loader
 
-Applies to every AI tool (Claude Code imports this file via `CLAUDE.md`). This project follows the **design-ops** process. `$DOPS_HOME` = `{{DOPS_HOME}}` (design-ops root; `README.md` there).
+Applies to every AI tool (Claude Code imports this file via `CLAUDE.md`). This project follows the **design-ops** process. `$DOPS_HOME` = `{{DOPS_HOME}}` in this project folder: a versioned copy of design-ops, so the project runs without the design-ops repo. The variable is not set in the shell – put the path in, and run commands from the project root.
 If chat and repo disagree, the repo wins.
 
 ## Required reading at session start (in this order)
@@ -35,6 +35,8 @@ Do not read everything up front. Only what the current phase needs.
 - **Save points** (`$DOPS_HOME/README.md` principle 13): git commit only **at phase end** ("Phase <n>: …", phase 7 at the freeze). Every session that changes Figma ends with a **named Figma version** (Figma MCP tool `save_file_version`, "<phase/round> · <short>"; `figma.saveVersionHistoryAsync` inside `use_figma` does nothing); before big rebuilds also "… · before". Put the title in the log line of `STATUS.md`. If the project has a git remote (`git remote`), push after each phase commit (`git push`).
 - Before every commit: `python3 "$DOPS_HOME/bin/check-md.py" --fix .` (frontmatter YAML, blank lines before tables). Quote frontmatter strings containing `:`, `"` or `,`; in text use the typographic quotes of `docs_language` (`quotes`).
 
+- **System copy** (`$DOPS_HOME`): never edit files there, the next update would stop on them; wishes for the system → `dops-feedback`. Update only when the designer asks, between two phases: `python3 "$DOPS_HOME/bin/dops-vendor.py" --update`, then read what changed and commit it separately ("design-ops <old> → <new>"). Version: `--status`.
+
 ## Skills
 - Research (domain, competitors, screens): `dops-research` – before phase 1 or when needed
 - Phases 1–2: `dops-grill`
@@ -43,6 +45,6 @@ Do not read everything up front. Only what the current phase needs.
 - Phase 4: `dops-moodboard` (asks where the moodboard lives: `STATUS.md` → `moodboard`)
 - Phase 4a key screens / design direction (`hifi`/`code`; optional `lofi-hifi`): `dops-keyscreens`, rounds `K<n>`
 - Phase 7 refinement: `dops-critique` (reviewer, own session) → `dops-review` (implementer, own session); comment convention `reviews/README.md`; tools `$DOPS_HOME/bin/figma-comments.py` (Figma) and `pinpoint` (coded designs, `reviews/pinpoint.json`; agents never set `resolved`); knowledge base `$DOPS_HOME/knowledge/INDEX.md`
-- Project end: retro with `dops-retro`; process feedback in between: `$DOPS_HOME/bin/dops-feedback "…"`
+- Project end: retro with `dops-retro`; process feedback in between: `python3 "$DOPS_HOME/bin/dops-feedback" "…"` (collects in this project's `feedback/inbox.md`)
 - Phase transition / context full: `dops-handoff`
 - More per phase: see `$DOPS_HOME/README.md`

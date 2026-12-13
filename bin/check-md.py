@@ -16,7 +16,7 @@ roots = [pathlib.Path(a) for a in args if a != "--fix"] or [pathlib.Path(".")]
 errors = 0
 for root in roots:
     for f in sorted(root.rglob("*.md")):
-        if any(p in {".git", "node_modules", ".obsidian"} for p in f.parts):
+        if any(p in {".git", "node_modules", ".obsidian", ".design-ops"} for p in f.relative_to(root).parts):
             continue
         text = f.read_text(encoding="utf-8")
         if text.startswith("---\n"):

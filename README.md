@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.3.1 · **Updated:** 11.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.4.0 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 
@@ -97,14 +97,31 @@ Status values in `STATUS.md`: `open` · `in progress` · `review` · `done`.
 ## Usage
 
 ```bash
-# Once: make skills available globally + initialise Git
-./install.sh
-
-# Create a new project
+# Create a new, self-contained project
 ./new-project.sh <project-slug> "<Project name>"
 ```
 
-**Installation:** `git clone https://github.com/tom-binder/design-ops.git design-ops && cd design-ops && ./install.sh`, then optionally `python3 bin/dops-config.py set language <tag>` (e.g. `en`, `de-AT`; default = OS language). `./new-project.sh` writes the design-ops path into every new project, so projects find the system wherever it lives.
+**Installation:** `git clone https://github.com/tom-binder/design-ops.git design-ops && cd design-ops`, then optionally `python3 bin/dops-config.py set language <tag>` (e.g. `en`, `de-AT`; default = OS language). `./install.sh` (global skill links) is only needed for maintaining design-ops itself and for projects created before 1.4.0.
+
+### Self-contained projects (since 1.4.0)
+
+Every new project gets its own versioned copy of the system and runs without this repo – on another computer, for another person or in the cloud:
+
+```
+my-project/
+├── .design-ops/       # skills, bin, knowledge, VERSION – do not edit
+├── .claude/skills/    # relative links into .design-ops/skills (Claude Code)
+├── .agents/skills/    # the same for Antigravity and other agents
+├── AGENTS.md · STATUS.md · docs/ · reviews/ …
+```
+
+- **In parallel:** each project keeps its version; a change here does not affect running projects.
+- **Update** (in the project, when you want it): `python3 .design-ops/bin/dops-vendor.py --update`, then commit. It fetches the source recorded at creation, or `--from <path|git-url>`. Files changed by hand stop the update. `--status` shows version and changes.
+- **Not included:** MCP servers (Figma), sign-ins and tokens – everyone sets these up themselves; `.design-ops/bin/dops-doctor.py` shows what is missing.
+- **Feedback** stays in the project (`feedback/`) until `dops-improve` takes it over here.
+- **Global skills:** in Claude Code, skills in `~/.claude/skills` win over project skills of the same name. Once no older project needs them: `./install.sh --unlink`.
+- **Retrofit an older project:** `python3 bin/dops-vendor.py <project>`, then set `$DOPS_HOME` = `.design-ops` in its `AGENTS.md` and `start.command`.
+- **Linux/cloud:** start the agent directly (`claude`); `start.command` and `dops-start` are made for macOS. On Windows, Git must be allowed to create symlinks.
 
 Then start the AI agent in the project folder. `AGENTS.md` loads process and status automatically.
 
@@ -123,7 +140,7 @@ design-ops is not tied to a specific AI tool: process, knowledge and templates a
 | Capability | Claude Code | Antigravity | Other tool |
 |---|---|---|---|
 | Loader (rules) | `CLAUDE.md` → imports `AGENTS.md` | reads `AGENTS.md` directly | `AGENTS.md` (standard for many agents) or a file pointing to it |
-| Skills | `~/.claude/skills/` | `~/.gemini/config/skills/` (global) or `.agents/skills/` (project) | folder with `SKILL.md`; path via `DOPS_SKILL_DIRS` to `install.sh` |
+| Skills | `.claude/skills/` (project) or `~/.claude/skills/` (global) | `.agents/skills/` (project) or `~/.gemini/config/skills/` (global) | folder with `SKILL.md`; path via `DOPS_SKILL_DIRS` to `install.sh` |
 | Invoke a skill | `/dops-…` | name the skill in the prompt (selected via its description) | name the skill |
 | Start with prompt | `start.command`, prompt is passed | `DOPS_AGENT=agy` (CLI) or `app:Antigravity` (IDE) – prompt on the clipboard | `DOPS_AGENT=<command>` or `app:<App>` |
 | Questionnaire tool (principle 12) | `AskUserQuestion` | if unavailable: numbered list with a recommendation per item | same |
@@ -144,7 +161,7 @@ design-ops is not tied to a specific AI tool: process, knowledge and templates a
 | Project documents, Figma comments and labels, script output (German/English, otherwise English) | `docs_language` | `python3 bin/dops-config.py set language de-AT`; per project `STATUS.md` → `language` |
 | Product UI copy | UI language from the PRD | `dops-grill` |
 
-Without a setting, the OS language (macOS) applies. `python3 bin/dops-config.py show` prints the resolved values including date and number format and `dops_home`. New projects start with English templates; `dops-grill` translates them once into `docs_language` and leaves the identifiers unchanged. Other install locations: `dops-config.py set dops_home <path>` – projects receive the path when they are created.
+Without a setting, the OS language (macOS) applies. `python3 bin/dops-config.py show` prints the resolved values including date and number format and `dops_home`. New projects start with English templates; `dops-grill` translates them once into `docs_language` and leaves the identifiers unchanged. Other install locations: `dops-config.py set dops_home <path>`; projects with their own copy always use that copy.
 
 **Note:** Rules and rubrics have been tested with Claude. A project stays with one tool; the retro compares quality and time per tool. The check scripts measure independently of the model.
 
@@ -156,8 +173,8 @@ Without a setting, the OS language (macOS) applies. `python3 bin/dops-config.py 
 design-ops/
 ├── README.md            # this document (English)
 ├── CHANGELOG.md
-├── install.sh           # skill symlinks into the AI tools' skill folders + git init
-├── new-project.sh       # create a project from templates/project
+├── install.sh           # global skill symlinks (maintenance, older projects) + git init; --unlink removes them
+├── new-project.sh       # create a self-contained project from templates/project
 ├── templates/project/   # project skeleton
 ├── skills/              # own skills (prefix dops-)
 ├── knowledge/           # knowledge base (English): rubrics, house core, design profiles, standards (index: knowledge/INDEX.md, identifiers: knowledge/identifiers.md)
@@ -170,7 +187,8 @@ design-ops/
 └── bin/                 # tools: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
-                         #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py
+                         #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
+                         #   dops-vendor.py (system copy in projects: install, update, status)
 ```
 
 ## External skills (load when needed)

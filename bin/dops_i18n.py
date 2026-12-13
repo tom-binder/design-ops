@@ -23,6 +23,7 @@ def _resolve():
 
 _R = _resolve()
 LANG = _R["docs_language"]
+AGENT = _R.get("agent", "claude")
 DECIMAL = _R["decimal_separator"]
 DATE_FORMAT = _R["date_format"]
 _PY_DATE = {"DD.MM.YYYY": "%d.%m.%Y", "YYYY-MM-DD": "%Y-%m-%d", "MM/DD/YYYY": "%m/%d/%Y", "DD/MM/YYYY": "%d/%m/%Y", "DD-MM-YYYY": "%d-%m-%Y"}

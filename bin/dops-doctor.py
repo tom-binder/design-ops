@@ -16,7 +16,7 @@ Usage:
 Consent rule: own skills (symlinks, reversible) without asking; MCP servers and plugins only after "y" or --yes;
 tokens/secrets never – the command to run yourself is shown instead.
 """
-import argparse, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, time
+import argparse, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, sysconfig, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dops_i18n import t as _t
 
@@ -29,6 +29,21 @@ VENDORED = (ROOT / "vendor.json").exists()   # project copy .design-ops (FB-017)
 IN_SYSTEM = not VENDORED and pathlib.Path.cwd().resolve() == ROOT   # maintenance session: the repo links its own two skills
 _base = ROOT.parent if VENDORED else ROOT
 SKILL_DIRS = {"claude": _base / ".claude" / "skills", "agy": _base / ".agents" / "skills"} if VENDORED or IN_SYSTEM else GLOBAL_SKILL_DIRS
+
+MAC = sys.platform == "darwin"
+# Python managed by the system package manager (PEP 668): pip is refused there, the package comes from the distribution
+MANAGED = (pathlib.Path(sysconfig.get_path("stdlib")) / "EXTERNALLY-MANAGED").exists()
+
+
+def pkg(mac, **names):
+    """Install command for this system; names per package manager, default = apt name."""
+    if MAC:
+        return mac
+    for tool, cmd in (("apt", "sudo apt install"), ("dnf", "sudo dnf install"), ("pacman", "sudo pacman -S"), ("zypper", "sudo zypper install"), ("apk", "sudo apk add")):
+        if shutil.which(tool):
+            return f"{cmd} {names.get(tool, names['apt'])}"
+    return _t(f"install with your package manager: {names['apt']}", f"mit dem Paketmanager installieren: {names['apt']}")
+
 
 # Welche Skills was brauchen (Pflicht = ohne geht der Skill nicht)
 NEEDS = {
@@ -110,6 +125,8 @@ def chk_figma_skills(ag):
 def chk_token(ag):
     if os.environ.get("FIGMA_PAT"):
         return True, "FIGMA_PAT gesetzt"
+    if not MAC:
+        return False, "FIGMA_PAT " + _t("not set", "nicht gesetzt")
     code, _ = run(["security", "find-generic-password", "-s", "figma-pat"], timeout=10)
     return code == 0, _t("keychain “figma-pat” ", "Schlüsselbund „figma-pat“ ") + (_t("present", "vorhanden") if code == 0 else _t("missing", "fehlt"))
 
@@ -178,11 +195,12 @@ def chk_github(ag):
 
 ITEMS = {
     "python3": dict(titel="Python 3", pflicht=True, check=chk_cli("python3"), fix=None, frage=False,
-                    hinweis="xcode-select --install"),
+                    hinweis=pkg("xcode-select --install", apt="python3", pacman="python")),
     "pyyaml": dict(titel="PyYAML", pflicht=False, check=chk_pyyaml, frage=True,
-                   fix=lambda ag: ([[sys.executable, "-m", "pip", "install", "--user", "pyyaml"]], None),
-                   hinweis=_t("pip3 install --user pyyaml (Debian/Ubuntu: apt install python3-yaml)", "pip3 install --user pyyaml (Debian/Ubuntu: apt install python3-yaml)")),
-    "git": dict(titel="Git", pflicht=True, check=chk_cli("git"), fix=None, frage=False, hinweis="xcode-select --install"),
+                   fix=None if MANAGED else (lambda ag: ([[sys.executable, "-m", "pip", "install", "--user", "pyyaml"]], None)),
+                   hinweis=pkg("brew install pyyaml", apt="python3-yaml", dnf="python3-pyyaml", pacman="python-yaml", zypper="python3-PyYAML", apk="py3-yaml") if MANAGED
+                           else "pip3 install --user pyyaml"),
+    "git": dict(titel="Git", pflicht=True, check=chk_cli("git"), fix=None, frage=False, hinweis=pkg("xcode-select --install", apt="git")),
     "dops-skills": dict(titel=_t("design-ops skills", "design-ops-Skills"), pflicht=True, check=chk_skills, fix=fix_skills, frage=False,
                         hinweis=f"python3 {ROOT / 'bin' / 'dops-vendor.py'} --links" if VENDORED else str(ROOT / "install.sh")),
     "dops-global": dict(titel=_t("No conflicting global dops skills", "Keine globalen dops-Skills im Weg"), pflicht=False, check=chk_global_skills, fix=None, frage=False,
@@ -193,12 +211,12 @@ ITEMS = {
     "figma-skills": dict(titel=_t("Figma skills (figma-use …)", "Figma-Skills (figma-use …)"), pflicht=False, check=chk_figma_skills, fix=fix_figma_skills,
                          frage=True, hinweis="claude plugin install figma@claude-plugins-official"),
     "figma-token": dict(titel=_t("Figma token (comments)", "Figma-Token (Kommentare)"), pflicht=False, check=chk_token, fix=None, frage=False,
-                        hinweis=_t("run yourself: ", "selbst ausführen: ") + "security add-generic-password -s figma-pat -a figma -w   "
+                        hinweis=_t("run yourself: ", "selbst ausführen: ") + ("security add-generic-password -s figma-pat -a figma -w   " if MAC else _t("set the environment variable FIGMA_PAT   ", "Umgebungsvariable FIGMA_PAT setzen   ")) +
                                 "(token: Figma → Settings → Security → Personal access tokens)"),
     "pinpoint": dict(titel=_t("pinpoint (comments on coded designs)", "pinpoint (Kommentare auf Code-Designs)"), pflicht=False, check=chk_pinpoint,
                      fix=fix_pinpoint, frage=True, hinweis="npm install -g " + PINPOINT_SRC + _t("   (source: DOPS_PINPOINT_SRC)", "   (Quelle: DOPS_PINPOINT_SRC)")),
     "github": dict(titel=_t("GitHub CLI (project remote)", "GitHub-CLI (Projekt-Remote)"), pflicht=False, check=chk_github,
-                   fix=None, frage=False, hinweis=_t("run yourself: ", "selbst ausführen: ") + "brew install gh && gh auth login"),
+                   fix=None, frage=False, hinweis=_t("run yourself: ", "selbst ausführen: ") + pkg("brew install gh", apt="gh", pacman="github-cli", apk="github-cli") + " && gh auth login"),
 }
 
 

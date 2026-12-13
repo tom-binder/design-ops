@@ -1,58 +1,138 @@
-#!/bin/zsh
-# design-ops: start the AI agent in the project folder (tool-neutral FB-011, messages in docs_language FB-013).
-# Tool: env DOPS_AGENT, else ~/.config/design-ops/agent (dops-config.py set agent …), else „claude“.
-#   claude          Claude Code – Prompt wird direkt übergeben
-#   agy             Antigravity CLI – Prompt in die Zwischenablage, dann einfügen
-#   app:<App-Name>  IDE/App öffnen, z. B. app:Antigravity, app:Cursor – Prompt in die Zwischenablage
-#   <befehl>        jede andere Agenten-CLI (gemini, codex …) – Prompt in die Zwischenablage
-# Choose the tool permanently:  python3 "$DOPS_HOME/bin/dops-config.py" set agent agy
-# Liegt prompts/next.md vor, wird er archiviert als
-#   prompts/done/JJJJMMTT-HHMM_<titel-slug>.md   (Titel = erste nicht-leere Zeile des Prompts)
-# und als erster Prompt übergeben. Nutzung: dops-start [Projektordner]   (Standard: aktueller Ordner)
-# In Projekten (STATUS.md vorhanden) wird der Start in zeit.log vermerkt (bin/dops-time.py, FB-006.5).
-BIN="${0:A:h}"   # before cd (relative call)
-L="$(python3 "$BIN/dops-config.py" get docs_language 2>/dev/null)"
-msg() { [[ "$L" == de* ]] && echo "$2" || echo "$1"; }   # English / German (FB-013)
-cd "${1:-$PWD}" || exit 1
-AGENT="${DOPS_AGENT:-$(cat ~/.config/design-ops/agent 2>/dev/null)}"; AGENT="${AGENT:-claude}"
-if [[ "$AGENT" == app:* ]]; then
-  APP="${AGENT#app:}"; open -Ra "$APP" 2>/dev/null || { msg "App „$APP“ not found." "App „$APP“ nicht gefunden."; exit 1; }
-else
-  command -v "$AGENT" >/dev/null 2>&1 || { msg "Agent „$AGENT“ not in PATH (DOPS_AGENT or dops-config.py set agent …)." "Agent „$AGENT“ nicht im PATH (DOPS_AGENT bzw. dops-config.py set agent …)."; exit 1; }
-fi
-# Agent starten; $1 = Prompt-Datei oder leer
-run() {
-  if [[ "$AGENT" == claude ]]; then
-    [[ -n "$1" ]] && exec claude "$(<"$1")" || exec claude
-  fi
-  if [[ -n "$1" ]]; then pbcopy < "$1"; msg "Prompt is on the clipboard – paste it into the agent (⌘V)." "Prompt liegt in der Zwischenablage – im Agenten einfügen (⌘V)."; fi
-  if [[ "$AGENT" == app:* ]]; then open -a "${AGENT#app:}" "$PWD"; exit 0; fi
-  exec "$AGENT"
-}
-P="prompts/next.md"
-TIME="$BIN/dops-time.py"
-logstart() { [[ -f STATUS.md ]] && python3 "$TIME" start "$1"; }
-# Voraussetzungen (FB-012): höchstens einmal je 24 h; fragt vor MCP-/Plugin-Installation, still wenn alles da ist
-DOPS_AGENT="$AGENT" python3 "$BIN/dops-doctor.py" --start || msg "Note: prerequisites incomplete (see above) – starting anyway." "Hinweis: Voraussetzungen unvollständig (siehe oben) – Start trotzdem."
-if [[ -s "$P" ]]; then
-  slug=$(python3 - "$P" <<'PY'
-import re, sys, unicodedata
-t = next((l.strip() for l in open(sys.argv[1], encoding="utf-8") if l.strip() and not l.startswith("---")), "prompt")
-t = t.lstrip("# ").lower()
-for a, b in (("ä","ae"),("ö","oe"),("ü","ue"),("ß","ss")): t = t.replace(a, b)
-t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode()
-t = re.sub(r"[^a-z0-9]+", "-", t).strip("-")
-print(t[:60].rstrip("-") or "prompt")
-PY
-)
-  mkdir -p prompts/done
-  DONE="prompts/done/$(date +%Y%m%d-%H%M)_${slug}.md"
-  mv "$P" "$DONE"
-  msg "Project: ${PWD:t} · agent: $AGENT · prompt: $DONE" "Projekt: ${PWD:t} · Agent: $AGENT · Prompt: $DONE"
-  logstart "$(grep -m1 -v '^[[:space:]]*$' "$DONE" | sed 's/^# *//')"
-  run "$DONE"
-else
-  msg "Project: ${PWD:t} · agent: $AGENT · no prompt in $P – starting without prompt." "Projekt: ${PWD:t} · Agent: $AGENT · kein Prompt in $P – Start ohne Prompt."
-  logstart "ohne Prompt"
-  run ""
-fi
+#!/usr/bin/env python3
+"""design-ops: start the AI agent in the project folder – from any shell, on macOS and Linux (FB-011, FB-018).
+
+Usage: dops-start [project folder] [--tmux]      (default: current folder; normally called by start.command)
+  --tmux   own tmux session per project: opens it or returns to the running one (agent survives a closed window)
+
+Tool: env DOPS_AGENT, else ~/.config/design-ops/agent (dops-config.py set agent …), else "claude".
+  claude          Claude Code – the prompt is passed directly
+  agy, <command>  any other agent CLI – prompt on the clipboard, then paste it
+  app:<app name>  open an IDE/app (macOS), e.g. app:Antigravity, app:Cursor – prompt on the clipboard
+If prompts/next.md exists, it is archived as prompts/done/YYYYMMDD-HHMM_<title-slug>.md (title = first non-empty line)
+and passed as the first prompt. In projects (STATUS.md present) the start is logged in zeit.log (dops-time.py, FB-006.5).
+"""
+import argparse, datetime, hashlib, os, pathlib, re, shlex, shutil, subprocess, sys, unicodedata
+
+BIN = pathlib.Path(__file__).resolve().parent
+MAX_ARG = 100_000   # Linux limits a single argument to 128 KiB
+
+ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+ap.add_argument("project", nargs="?", default=".")
+ap.add_argument("--tmux", action="store_true")
+opts = ap.parse_args()
+try:
+    os.chdir(pathlib.Path(opts.project).expanduser())
+except OSError as e:
+    sys.exit(f"{opts.project}: {e.strerror}")
+HERE = pathlib.Path.cwd()
+sys.path.insert(0, str(BIN))
+from dops_i18n import t, AGENT   # after chdir: STATUS.md may set the language
+
+# Double-click and bare shells often have a short PATH – add the usual install folders at the end.
+path = os.environ.get("PATH", "").split(os.pathsep)
+extra = [str(pathlib.Path.home() / ".local" / "bin"), "/opt/homebrew/bin", "/usr/local/bin"]
+os.environ["PATH"] = os.pathsep.join(path + [p for p in extra if p not in path and os.path.isdir(p)])
+MAC = sys.platform == "darwin"
+
+
+def say(en, de):
+    print(t(en, de), flush=True)
+
+
+def check_agent():
+    if AGENT.startswith("app:"):
+        app = AGENT[4:]
+        if not MAC:
+            sys.exit(t(f"“{AGENT}” works on macOS only – choose a command: dops-config.py set agent …", f"„{AGENT}“ geht nur unter macOS – einen Befehl wählen: dops-config.py set agent …"))
+        if subprocess.run(["open", "-Ra", app], stderr=subprocess.DEVNULL).returncode:
+            sys.exit(t(f"App “{app}” not found.", f"App „{app}“ nicht gefunden."))
+    elif not shutil.which(AGENT):
+        sys.exit(t(f"Agent “{AGENT}” not in PATH (DOPS_AGENT or dops-config.py set agent …).", f"Agent „{AGENT}“ nicht im PATH (DOPS_AGENT bzw. dops-config.py set agent …)."))
+
+
+def into_tmux():
+    """Replace this process with the project's tmux session; returns only if tmux is not usable."""
+    if os.environ.get("TMUX"):
+        say("Already inside tmux – starting here.", "Bereits in tmux – Start hier."); return
+    if AGENT.startswith("app:"):
+        return
+    if not shutil.which("tmux"):
+        say("tmux is not installed – starting without it.", "tmux ist nicht installiert – Start ohne tmux."); return
+    tmux = lambda *a: subprocess.run(["tmux", *a], capture_output=True, text=True)
+    name = re.sub(r"[^\w-]+", "-", HERE.name).strip("-") or "project"
+    root = lambda n: tmux("show-options", "-qv", "-t", f"={n}:", "@dops_project").stdout.strip()
+    if tmux("has-session", "-t", f"={name}").returncode == 0 and root(name) != str(HERE):   # other session of that name
+        name += "-" + hashlib.sha256(str(HERE).encode()).hexdigest()[:6]
+    if tmux("has-session", "-t", f"={name}").returncode:
+        cmd = shlex.join(["env", f"PATH={os.environ['PATH']}", f"DOPS_AGENT={AGENT}", sys.executable, str(BIN / "dops-start"), str(HERE)])
+        r = tmux("new-session", "-d", "-s", name, "-c", str(HERE), cmd)
+        if r.returncode:
+            say(f"tmux: {r.stderr.strip()} – starting without it.", f"tmux: {r.stderr.strip()} – Start ohne tmux."); return
+        tmux("set-option", "-t", f"={name}:", "@dops_project", str(HERE))
+    else:
+        say(f"Returning to the running session “{name}”.", f"Zurück in die laufende Sitzung „{name}“.")
+    os.execvp("tmux", ["tmux", "attach-session", "-t", f"={name}"])
+
+
+def slug(title):
+    s = title.lstrip("# ").lower()
+    for a, b in (("ä", "ae"), ("ö", "oe"), ("ü", "ue"), ("ß", "ss")):
+        s = s.replace(a, b)
+    s = unicodedata.normalize("NFKD", s).encode("ascii", "ignore").decode()
+    return re.sub(r"[^a-z0-9]+", "-", s).strip("-")[:60].rstrip("-") or "prompt"
+
+
+def take_prompt():
+    """Archive prompts/next.md; returns (archive path, text, title) or (None, "", "")."""
+    src = pathlib.Path("prompts/next.md")
+    text = src.read_text(encoding="utf-8") if src.is_file() else ""
+    if not text.strip():
+        return None, "", ""
+    title = next((l.strip() for l in text.splitlines() if l.strip() and not l.startswith("---")), "prompt")
+    done = pathlib.Path("prompts/done")
+    done.mkdir(parents=True, exist_ok=True)
+    base = f"{datetime.datetime.now():%Y%m%d-%H%M}_{slug(title)}"
+    dst, n = done / f"{base}.md", 2
+    while dst.exists():
+        dst, n = done / f"{base}-{n}.md", n + 1
+    src.rename(dst)
+    return dst, text.rstrip("\n"), re.sub(r"\s+", " ", title.lstrip("# "))
+
+
+def clipboard(text):
+    tools = [["pbcopy"]] if MAC else ([["wl-copy"]] if os.environ.get("WAYLAND_DISPLAY") else []) + (
+        [["xclip", "-selection", "clipboard"], ["xsel", "-ib"]] if os.environ.get("DISPLAY") else [])
+    for cmd in tools:
+        if shutil.which(cmd[0]) and subprocess.run(cmd, input=text, text=True, encoding="utf-8", stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL).returncode == 0:
+            return True
+    return False
+
+
+check_agent()
+if opts.tmux:
+    into_tmux()
+# Prerequisites (FB-012): at most once per 24 h; asks before installing MCP servers/plugins, silent if all is there
+if subprocess.run([sys.executable, str(BIN / "dops-doctor.py"), "--start"], env={**os.environ, "DOPS_AGENT": AGENT}).returncode:
+    say("Note: prerequisites incomplete (see above) – starting anyway.", "Hinweis: Voraussetzungen unvollständig (siehe oben) – Start trotzdem.")
+done, prompt, title = take_prompt()
+if done:
+    say(f"Project: {HERE.name} · agent: {AGENT} · prompt: {done}", f"Projekt: {HERE.name} · Agent: {AGENT} · Prompt: {done}")
+else:
+    say(f"Project: {HERE.name} · agent: {AGENT} · no prompt in prompts/next.md – starting without prompt.",
+        f"Projekt: {HERE.name} · Agent: {AGENT} · kein Prompt in prompts/next.md – Start ohne Prompt.")
+if pathlib.Path("STATUS.md").is_file():
+    subprocess.run([sys.executable, str(BIN / "dops-time.py"), "start", title or t("without prompt", "ohne Prompt")])
+args = [AGENT]
+if done and AGENT == "claude":
+    if len(prompt.encode("utf-8")) > MAX_ARG:
+        prompt = f"Read {done} completely and follow it – it is your prompt for this session."
+    args += ["--", prompt] if prompt.startswith("-") else [prompt]
+elif done:
+    if clipboard(prompt):
+        say("Prompt is on the clipboard – paste it into the agent.", "Prompt liegt in der Zwischenablage – im Agenten einfügen.")
+    else:
+        say(f"No clipboard here – tell the agent: Read {done} and follow it.", f"Keine Zwischenablage verfügbar – dem Agenten sagen: Lies {done} und arbeite danach.")
+if AGENT.startswith("app:"):
+    sys.exit(subprocess.run(["open", "-a", AGENT[4:], str(HERE)]).returncode)
+sys.stdout.flush()
+os.execvp(AGENT, args)

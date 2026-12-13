@@ -26,6 +26,7 @@ Process feedback or a request → skill **`dops-improve`**. Project retrospectiv
 - **Core before profile:** project-independent rules in `knowledge/house/`, style/domain-dependent ones in `knowledge/profiles/`.
 - **Measure, don't admonish:** prefer a check script over a text rule.
 - **Projects are self-contained** (FB-017): `new-project.sh` puts a versioned copy (`skills`, `bin`, `knowledge`) into `<project>/.design-ops` via `bin/dops-vendor.py`. So skills reach other files only via `$DOPS_HOME/…`, scripts find theirs relative to `__file__`, and nothing writes into `$DOPS_HOME` from a project. Maintenance-only files → `EXCLUDE` in `dops-vendor.py`. Changes here reach a project only through its update.
+- **Any shell** (FB-018): scripts that projects or users run are Python 3 (standard library) or plain `sh`, no zsh/bash features, no macOS-only command without a fallback; install hints per system via `pkg()` in `dops-doctor.py`.
 - **Templates do not change existing projects** – name affected projects in the CHANGELOG and offer a retrofit.
 - Before every commit: `python3 bin/check-md.py --fix .` must report OK; check scripts syntactically.
 - New/renamed skills → `./install.sh` (links into the tools' skill folders, README → "AI tools").

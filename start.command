@@ -1,3 +1,6 @@
-#!/bin/zsh -l
-# design-ops: double-click starts the AI agent in this folder (tool selectable; logic: bin/dops-start).
-exec "${0:A:h}/bin/dops-start" "${0:A:h}"
+#!/bin/sh
+# design-ops: start the AI agent in this folder – double-click (macOS) or ./start.command in any shell (macOS, Linux).
+# Option: --tmux = own session per project. Logic: bin/dops-start
+dir=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd) || exit 1
+command -v python3 >/dev/null 2>&1 || { echo "Python 3 is missing / Python 3 fehlt."; exit 1; }
+exec python3 "$dir/bin/dops-start" "$dir" "$@"

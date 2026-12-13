@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.4.1 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.5.0 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 
@@ -121,11 +121,11 @@ my-project/
 - **Feedback** stays in the project (`feedback/`) until `dops-improve` takes it over here.
 - **Global skills:** in Claude Code, skills in `~/.claude/skills` win over project skills of the same name. Once no older project needs them: `./install.sh --unlink`.
 - **Retrofit an older project:** `python3 bin/dops-vendor.py <project>`, then set `$DOPS_HOME` = `.design-ops` in its `AGENTS.md` and `start.command`.
-- **Linux/cloud:** start the agent directly (`claude`); `start.command` and `dops-start` are made for macOS. On Windows, Git must be allowed to create symlinks.
+- **Systems:** macOS and Linux, any shell (bash, zsh, fish …) – only Python 3 and Git are required. On Windows use WSL; native Windows is not supported yet.
 
 Then start the AI agent in the project folder. `AGENTS.md` loads process and status automatically.
 
-**Start the agent:** double-click `start.command` in the project folder – or run `$DOPS_HOME/bin/dops-start` in the terminal (optionally with a project path). If `prompts/next.md` exists, it is passed as the first prompt and archived as `prompts/done/YYYYMMDD-HHMM_<title>.md`.
+**Start the agent:** double-click `start.command` in the project folder (macOS) or run `./start.command` there in any shell (macOS, Linux). `./start.command --tmux` opens one tmux session per project and returns to it next time – useful on a server, because the agent keeps running when the window closes. If `prompts/next.md` exists, it is passed as the first prompt and archived as `prompts/done/YYYYMMDD-HHMM_<title>.md`.
 **Prompt convention:** The first line of a prompt is its title (e.g. "Refinement R1 – implementation, part 2: triage and fixes") – the archive name is derived from it. `dops-handoff` automatically saves the next session's start prompt as `prompts/next.md`.
 
 **Session entry (every new session):**
@@ -188,7 +188,7 @@ design-ops/
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
-                         #   dops-vendor.py (system copy in projects: install, update, status)
+                         #   dops-vendor.py (system copy in projects: install, update, status), dops-new.py (logic of new-project.sh)
 ```
 
 ## External skills (load when needed)

@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.4.1 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.5.0 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 
@@ -121,11 +121,11 @@ mein-projekt/
 - **Feedback** bleibt im Projekt (`feedback/`), bis `dops-improve` es hier übernimmt.
 - **Globale Skills:** In Claude Code haben Skills in `~/.claude/skills` Vorrang vor gleichnamigen Projekt-Skills. Sobald kein älteres Projekt sie mehr braucht: `./install.sh --unlink`.
 - **Älteres Projekt nachrüsten:** `python3 bin/dops-vendor.py <projekt>`, danach in dessen `AGENTS.md` und `start.command` `$DOPS_HOME` = `.design-ops` setzen.
-- **Linux/Cloud:** Agenten direkt starten (`claude`); `start.command` und `dops-start` sind für macOS gemacht. Unter Windows muss Git Symlinks anlegen dürfen.
+- **Systeme:** macOS und Linux, jede Shell (bash, zsh, fish …) – nötig sind nur Python 3 und Git. Unter Windows WSL verwenden; Windows direkt wird noch nicht unterstützt.
 
 Danach im Projektordner den KI-Agenten starten. `AGENTS.md` lädt Prozess und Status automatisch.
 
-**Agent starten:** Doppelklick auf `start.command` im Projektordner – oder im Terminal `$DOPS_HOME/bin/dops-start` (optional mit Projektpfad). Liegt `prompts/next.md` vor, wird er als erster Prompt übergeben und archiviert als `prompts/done/JJJJMMTT-HHMM_<titel>.md`.
+**Agent starten:** Doppelklick auf `start.command` im Projektordner (macOS) oder dort `./start.command` in einer beliebigen Shell (macOS, Linux). `./start.command --tmux` öffnet je Projekt eine eigene tmux-Sitzung und kehrt beim nächsten Mal dorthin zurück – praktisch auf einem Server, weil der Agent beim Schließen des Fensters weiterläuft. Liegt `prompts/next.md` vor, wird er als erster Prompt übergeben und archiviert als `prompts/done/JJJJMMTT-HHMM_<titel>.md`.
 **Prompt-Konvention:** Die erste Zeile eines Prompts ist sein Titel (z. B. „Refinement R1 – Umsetzung, Teil 2: Triage und Fixes") – daraus entsteht der Archivname. `dops-handoff` legt den Startprompt der nächsten Session automatisch als `prompts/next.md` ab.
 
 **Session-Einstieg (jede neue Session):**
@@ -187,7 +187,7 @@ design-ops/
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (veraltet), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
-                         #   dops-vendor.py (Systemkopie in Projekten: anlegen, aktualisieren, Status)
+                         #   dops-vendor.py (Systemkopie in Projekten: anlegen, aktualisieren, Status), dops-new.py (Logik von new-project.sh)
 ```
 
 ## Externe Skills (bei Bedarf laden)

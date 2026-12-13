@@ -2,6 +2,15 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.5.0 – 13.12.2026
+Basis: **FB-018** (13.12.2026).
+- **Start from any shell** (FB-018.1): `bin/dops-start` rewritten in Python, `start.command` is plain `sh` – bash, zsh, fish, dash …, macOS and Linux, zsh no longer needed. Same behaviour as before; also finds the agent with a short PATH, never overwrites an archived prompt, passes very long prompts as a file reference, and names the file if there is no clipboard.
+- **One tmux session per project** (FB-018.2): `./start.command --tmux` opens it or returns to it; without tmux it starts normally.
+- **Project creation** (FB-018.3): `new-project.sh` calls the new `bin/dops-new.py` (no bash/perl needed) and says so if the first commit fails because the Git identity is missing.
+- **Hints per system** (FB-018.4): `dops-doctor.py` shows install commands for macOS, apt, dnf, pacman, zypper, apk; PyYAML comes from the system package where pip is blocked (PEP 668); Figma token on Linux via `FIGMA_PAT`.
+- `dops-vendor.py` renews the generated `start.command` of 1.4.x on update; files changed by hand stay untouched.
+- Windows: via WSL; native support is open (FB-018.5).
+
 ## 1.4.1 – 13.12.2026
 Basis: **FB-017.5, FB-017.6** (13.12.2026).
 - **Maintenance skills in the repo** (FB-017.5): `dops-improve` and `dops-retro` are linked in this repo's `.claude/skills` and `.agents/skills`; `dops-doctor.py` checks these in a maintenance session and no longer recreates the global links there. The public export keeps the links.

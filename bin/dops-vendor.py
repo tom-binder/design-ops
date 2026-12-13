@@ -21,7 +21,7 @@ from dops_i18n import t
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 DIRNAME, MANIFEST = ".design-ops", "vendor.json"
 PARTS = ("skills", "bin", "knowledge", "README.md", "README.de.md", "VERSION", "LICENSE")
-EXCLUDE = ("skills/dops-improve/", "bin/dops-export-public.py", "bin/readme-images.sh")
+EXCLUDE = ("skills/dops-improve/", "bin/dops-export-public.py", "bin/dops-new.py", "bin/readme-images.sh")
 LINK_DIRS = (".claude/skills", ".agents/skills")   # Claude Code · Antigravity and other agents
 VENDORED = (ROOT / MANIFEST).exists()
 
@@ -82,6 +82,18 @@ def link(project):
     return names
 
 
+def refresh_start(project):
+    """Replace the generated start.command of 1.4.x (needed zsh); files changed by hand stay untouched."""
+    f, tpl = project / "start.command", ROOT / "templates" / "project" / "start.command"
+    if not f.is_file() or not tpl.is_file():
+        return
+    lines = f.read_text(encoding="utf-8").strip().splitlines()
+    if len(lines) == 3 and lines[0] == "#!/bin/zsh -l" and lines[2] == 'exec "${0:A:h}/' + DIRNAME + '/bin/dops-start" "${0:A:h}"':
+        f.write_text(tpl.read_text(encoding="utf-8").replace("{{DOPS_HOME}}", DIRNAME), encoding="utf-8")
+        f.chmod(0o755)
+        print(t("  start.command renewed (runs in any shell)", "  start.command erneuert (läuft in jeder Shell)"))
+
+
 def stop_if_changed(home, force):
     diff = changed(home)
     if diff and not force:
@@ -124,6 +136,7 @@ def install(project, force, source=None):
         if tmp.exists():
             shutil.rmtree(tmp)
     names = link(project)
+    refresh_start(project)
     print(t(f"design-ops {old + ' → ' if old else ''}{new} in {home} · {len(names)} skills linked",
             f"design-ops {old + ' → ' if old else ''}{new} in {home} · {len(names)} Skills verlinkt"))
     loader = project / "AGENTS.md"

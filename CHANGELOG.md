@@ -2,6 +2,11 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.4.1 – 13.12.2026
+Basis: **FB-017.5, FB-017.6** (13.12.2026).
+- **Maintenance skills in the repo** (FB-017.5): `dops-improve` and `dops-retro` are linked in this repo's `.claude/skills` and `.agents/skills`; `dops-doctor.py` checks these in a maintenance session and no longer recreates the global links there. The public export keeps the links.
+- **PyYAML is checked** (FB-017.6): new optional item `pyyaml` in `dops-doctor.py` (installs after asking) – needed by `ddr-index.py` and the frontmatter check of `check-md.py`.
+
 ## 1.4.0 – 13.12.2026
 Basis: **FB-017** (13.12.2026).
 - **Self-contained projects** (FB-017.1): `new-project.sh` puts a versioned copy of the system (`skills`, `bin`, `knowledge`, README) into `<project>/.design-ops`, with relative links in `.claude/skills` and `.agents/skills`. No absolute paths any more; projects run without the design-ops repo, in parallel on different versions, for other people and in the cloud. New `bin/dops-vendor.py`.

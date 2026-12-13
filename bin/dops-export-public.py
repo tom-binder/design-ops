@@ -9,7 +9,7 @@ checks every file against publish/denylist.txt. Any hit → exit 1, nothing is c
 --commit requires a GitHub noreply user.email in <target> (commit metadata is public).
 <target-dir> keeps its own .git (separate history); everything else in it is replaced.
 """
-import pathlib, re, shutil, subprocess, sys
+import os, pathlib, re, shutil, subprocess, sys
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dops_i18n import t
 
@@ -43,7 +43,7 @@ def py_re(p):   # Perl-style inline flag at the start only
     return re.compile(p)
 
 files = subprocess.run(["git", "-C", str(ROOT), "ls-files"], capture_output=True, text=True, check=True).stdout.splitlines()
-files = [f for f in files if not any(re.search(x, f) for x in EXCLUDE) and (ROOT / f).is_file()]
+files = [f for f in files if not any(re.search(x, f) for x in EXCLUDE) and ((ROOT / f).is_file() or (ROOT / f).is_symlink())]
 
 target.mkdir(parents=True, exist_ok=True)
 for p in target.iterdir():
@@ -58,6 +58,8 @@ def clean(text):
 for f in files:
     src, dst = ROOT / f, target / f
     dst.parent.mkdir(parents=True, exist_ok=True)
+    if src.is_symlink():   # skill links of the repo itself (.claude/skills, .agents/skills)
+        dst.symlink_to(src.readlink() if hasattr(src, "readlink") else os.readlink(src)); continue
     try:
         dst.write_text(clean(src.read_text(encoding="utf-8")), encoding="utf-8")
     except UnicodeDecodeError:

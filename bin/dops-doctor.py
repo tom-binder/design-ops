@@ -2,7 +2,7 @@
 """design-ops: check prerequisites and set up missing skills/MCP servers (FB-012). Output in docs_language (FB-013).
 
 Tool as in bin/dops-start: DOPS_AGENT, else ~/.config/design-ops/agent (dops-config.py), else „claude“ (claude · agy).
-Checks: python3, git · dops skills in the tool's skill folder · Figma MCP server · Figma skills (Claude Code)
+Checks: python3, PyYAML, git · dops skills in the tool's skill folder · Figma MCP server · Figma skills (Claude Code)
         · Figma token for figma-comments.py (hint only, never created automatically).
 
 Usage:
@@ -16,7 +16,7 @@ Usage:
 Consent rule: own skills (symlinks, reversible) without asking; MCP servers and plugins only after "y" or --yes;
 tokens/secrets never – the command to run yourself is shown instead.
 """
-import argparse, hashlib, json, os, pathlib, re, shutil, subprocess, sys, time
+import argparse, hashlib, importlib.util, json, os, pathlib, re, shutil, subprocess, sys, time
 sys.path.insert(0, str(pathlib.Path(__file__).resolve().parent))
 from dops_i18n import t as _t
 
@@ -26,7 +26,9 @@ CFG = HOME / ".config" / "design-ops"
 FIGMA_URL = "https://mcp.figma.com/mcp"
 GLOBAL_SKILL_DIRS = {"claude": HOME / ".claude" / "skills", "agy": HOME / ".gemini" / "config" / "skills"}
 VENDORED = (ROOT / "vendor.json").exists()   # project copy .design-ops (FB-017): skills are linked in the project, not globally
-SKILL_DIRS = {"claude": ROOT.parent / ".claude" / "skills", "agy": ROOT.parent / ".agents" / "skills"} if VENDORED else GLOBAL_SKILL_DIRS
+IN_SYSTEM = not VENDORED and pathlib.Path.cwd().resolve() == ROOT   # maintenance session: the repo links its own two skills
+_base = ROOT.parent if VENDORED else ROOT
+SKILL_DIRS = {"claude": _base / ".claude" / "skills", "agy": _base / ".agents" / "skills"} if VENDORED or IN_SYSTEM else GLOBAL_SKILL_DIRS
 
 # Welche Skills was brauchen (Pflicht = ohne geht der Skill nicht)
 NEEDS = {
@@ -34,7 +36,7 @@ NEEDS = {
     "dops-review": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-moodboard": [], "dops-keyscreens": ["figma-mcp", "figma-token", "figma-skills", "pinpoint"], "dops-grill": ["github"],
     "dops-retro": ["figma-token"], "dops-research": [],
 }
-BASE = ["python3", "git", "dops-skills"] + (["dops-global"] if (pathlib.Path(__file__).resolve().parent.parent / "vendor.json").exists() else [])
+BASE = ["python3", "pyyaml", "git", "dops-skills"] + (["dops-global"] if (pathlib.Path(__file__).resolve().parent.parent / "vendor.json").exists() else [])
 
 
 def agent():
@@ -52,12 +54,19 @@ def run(cmd, timeout=60, env=None):
 
 
 def own_skills():
+    if IN_SYSTEM:
+        return ["dops-improve", "dops-retro"]
     return sorted(p.name for p in (ROOT / "skills").iterdir() if (p / "SKILL.md").exists())
 
 
 # ---- Prüfungen: liefern (ok, detail) -------------------------------------------------------------
 def chk_cli(name):
     return lambda ag: (bool(shutil.which(name)), shutil.which(name) or _t("not in PATH", "nicht im PATH"))
+
+
+def chk_pyyaml(ag):
+    ok = importlib.util.find_spec("yaml") is not None
+    return ok, sys.executable + ("" if ok else _t(" – module yaml missing (ddr-index.py, check-md.py)", " – Modul yaml fehlt (ddr-index.py, check-md.py)"))
 
 
 def chk_skills(ag):
@@ -112,6 +121,8 @@ def fix_skills(ag):
         return None
     if VENDORED:
         return [[sys.executable, str(ROOT / "bin" / "dops-vendor.py"), "--links"]], env
+    if IN_SYSTEM:   # tracked links – restore them instead of creating global ones
+        return [["git", "-C", str(ROOT), "checkout", "--", ".claude/skills", ".agents/skills"]], env
     if ag == "agy":
         env["DOPS_SKILL_DIRS"] = str(SKILL_DIRS["agy"])
     return [["bash", str(ROOT / "install.sh")]], env
@@ -168,6 +179,9 @@ def chk_github(ag):
 ITEMS = {
     "python3": dict(titel="Python 3", pflicht=True, check=chk_cli("python3"), fix=None, frage=False,
                     hinweis="xcode-select --install"),
+    "pyyaml": dict(titel="PyYAML", pflicht=False, check=chk_pyyaml, frage=True,
+                   fix=lambda ag: ([[sys.executable, "-m", "pip", "install", "--user", "pyyaml"]], None),
+                   hinweis=_t("pip3 install --user pyyaml (Debian/Ubuntu: apt install python3-yaml)", "pip3 install --user pyyaml (Debian/Ubuntu: apt install python3-yaml)")),
     "git": dict(titel="Git", pflicht=True, check=chk_cli("git"), fix=None, frage=False, hinweis="xcode-select --install"),
     "dops-skills": dict(titel=_t("design-ops skills", "design-ops-Skills"), pflicht=True, check=chk_skills, fix=fix_skills, frage=False,
                         hinweis=f"python3 {ROOT / 'bin' / 'dops-vendor.py'} --links" if VENDORED else str(ROOT / "install.sh")),
@@ -206,7 +220,7 @@ def main():
     ag = a.agent or agent()
 
     # per project copy its own stamp, otherwise one project's OK would skip the check in the next one
-    own = "-" + hashlib.sha256(str(ROOT).encode()).hexdigest()[:8] if VENDORED else ""
+    own = "-" + hashlib.sha256(str(ROOT).encode()).hexdigest()[:8] if VENDORED or IN_SYSTEM else ""
     stamp = CFG / f"doctor-ok-{ag.replace(':', '_')}{own}"
     if a.start and stamp.exists() and time.time() - stamp.stat().st_mtime < 86400:
         return 0

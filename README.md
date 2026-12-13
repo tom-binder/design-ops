@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.4.0 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.4.1 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 
@@ -101,7 +101,7 @@ Status values in `STATUS.md`: `open` · `in progress` · `review` · `done`.
 ./new-project.sh <project-slug> "<Project name>"
 ```
 
-**Installation:** `git clone https://github.com/tom-binder/design-ops.git design-ops && cd design-ops`, then optionally `python3 bin/dops-config.py set language <tag>` (e.g. `en`, `de-AT`; default = OS language). `./install.sh` (global skill links) is only needed for maintaining design-ops itself and for projects created before 1.4.0.
+**Installation:** `git clone https://github.com/tom-binder/design-ops.git design-ops && cd design-ops`, then optionally `python3 bin/dops-config.py set language <tag>` (e.g. `en`, `de-AT`; default = OS language). `./install.sh` (global skill links) is only needed for projects created before 1.4.0; this repo links its maintenance skills (`dops-improve`, `dops-retro`) itself.
 
 ### Self-contained projects (since 1.4.0)
 

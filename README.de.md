@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.4.0 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.4.1 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 
@@ -101,7 +101,7 @@ Status-Werte in `STATUS.md`: `offen` · `in Arbeit` · `Review` · `abgeschlosse
 ./new-project.sh <projekt-slug> "<Projektname>"
 ```
 
-`./install.sh` (globale Skill-Links) ist nur noch für die Wartung von design-ops selbst und für Projekte von vor 1.4.0 nötig.
+`./install.sh` (globale Skill-Links) ist nur noch für Projekte von vor 1.4.0 nötig; die Wartungs-Skills (`dops-improve`, `dops-retro`) verlinkt dieses Repo selbst.
 
 ### Eigenständige Projekte (seit 1.4.0)
 

@@ -2,6 +2,15 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.6.0 – 16.12.2026
+Basis: **FB-020** (15.–16.12.2026).
+- **Figma comments live in the session** (FB-020.1) (`bin/figma-channel.py`, Claude Code channel, research preview): pushes a round after 5 minutes of quiet or at once on "claude los", designer replies within seconds; feedback in Figma with 👀 / ✅ / ❓ reactions and 🤖 replies; tools `figma_list`, `figma_reply`. Replaces the `/loop` polling of `figma-comments.py` where a live session runs. Token also from `~/.config/design-ops/figma-pat`. Only comments of `--authors` (Figma user ids; default: the token's owner) reach the session – fail closed if unknown (FB-020.2). A lone "claude los" with nothing new still gets an answer.
+- **Next phase without a restart** (FB-020.3): `bin/dops-start --in-session` archives `prompts/next.md`, logs the start and prints the prompt, for sessions that keep running (server, Remote Control). The designer types `/clear`, then "next phase" / „nächste Phase“; project `AGENTS.md` maps the phrase to the command. `dops-handoff` recommends this instead of ending the session when env `DOPS_LIVE` is set. New identifier in `knowledge/identifiers.md`.
+
+## 1.5.1 – 13.12.2026
+Basis: **FB-019** (13.12.2026).
+- **Existing material first** (FB-019.1): `dops-grill` starts by asking what already exists and where (designs, design system, product documents, predecessor) and whether existing designs are a binding basis, a starting point or only a reference. Skips what the briefing already answers; links go into the brief and `STATUS.md`.
+
 ## 1.5.0 – 13.12.2026
 Basis: **FB-018** (13.12.2026).
 - **Start from any shell** (FB-018.1): `bin/dops-start` rewritten in Python, `start.command` is plain `sh` – bash, zsh, fish, dash …, macOS and Linux, zsh no longer needed. Same behaviour as before; also finds the agent with a short PATH, never overwrites an archived prompt, passes very long prompts as a file reference, and names the file if there is no clipboard.

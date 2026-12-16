@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.5.0 · **Updated:** 13.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.6.0 · **Updated:** 16.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 
@@ -148,9 +148,20 @@ design-ops is not tied to a specific AI tool: process, knowledge and templates a
 | Browser (screenshots) | Claude in Chrome, built-in browser, Playwright | Antigravity browser agent | Playwright or similar |
 | Read/write Figma | Figma MCP (`use_figma`) + Figma plugin skills | set up the Figma MCP server (`use_figma`) | Figma MCP server |
 | Comments on coded designs | **pinpoint** (`npm install -g github:tom-binder/pinpoint`, checked by `dops-doctor.py --only pinpoint`) – proxy/static server with browser overlay, CLI for agents | same | same (Node ≥ 18) |
+| Comments arrive live in the session | **channels** (research preview): `bin/figma-channel.py` for Figma, `pinpoint channel` for coded designs – see below | – (polling with `figma-comments.py` / `pinpoint list`) | – |
 
 **Set up prerequisites:** `bin/dops-doctor.py` checks per tool Python, Git, the dops skills, the Figma MCP server, Figma skills and the Figma token, and sets up what is missing – own skills without asking, MCP servers/plugins after "y" (Claude Code: `claude mcp add`/`claude plugin install`; Antigravity: `agy mcp add` or an entry in `~/.gemini/config/mcp_config.json` with backup), tokens never automatically. `start.command` runs it at start (once per 24 h); agents ask in the chat and then call `--fix --only <id> --yes`.
 **Choose the tool:** `DOPS_AGENT` (environment) or permanently `python3 bin/dops-config.py set agent agy`; default `claude`.
+
+**Figma comments live (Claude Code channel).** `bin/figma-channel.py` watches the comments of one Figma file and pushes them into a running Claude Code session – no `/loop` polling in the session. A **round** goes out once the designer has been quiet for 5 minutes (`--settle`), or at once when a comment or reply says **"claude los"** / "claude go" (`--trigger`). A designer's **reply in a thread** arrives within seconds, so the thread works like a chat. Feedback in Figma: **👀** reaction = picked up, **✅** = implemented, **❓** = question in the thread; the agent's replies start with **🤖** (the channel ignores those, so it never answers itself). Only comments of `--authors` reach the session: anyone allowed to comment on the file could otherwise steer the agent. Use Figma user ids, not display names (anyone can copy a name); the default `me` (the token's owner) needs the token scope `current_user:read`, otherwise the channel lets nothing through and says why. A lone "claude los" with nothing new still gets an answer. Token: `FIGMA_PAT` or the file `~/.config/design-ops/figma-pat` (chmod 600). Setup in the project:
+
+```json
+{ "mcpServers": { "figma": { "command": "python3", "args": ["<DOPS_HOME>/bin/figma-channel.py", "--file-key", "<KEY>", "--authors", "<FIGMA_USER_ID>"] } } }
+```
+
+then `claude --dangerously-load-development-channels server:figma` (custom channels run only as development channels in an interactive session; Claude Code asks for confirmation at every start; add `--remote-control "<project>"` to drive it from phone or browser). Same pattern for coded designs: `pinpoint channel`.
+
+**Long-running session (server, Remote Control).** When the session keeps running – say on a server with a channel, steered via Remote Control – it is not ended between phases: every restart there needs a confirmation on the server. Instead type `/clear` in the app, then "next phase" – the agent runs `bin/dops-start --in-session`, which archives `prompts/next.md` and logs the start in `zeit.log` like `start.command`, and works through the prompt. The environment variable `DOPS_LIVE=1` (in the session's start script) tells `dops-handoff` to recommend this instead of "end the session".
 
 ## Language (since 1.0.0)
 
@@ -184,7 +195,7 @@ design-ops/
 ├── start.command        # double-click: AI agent in the system repo (prompt from prompts/next.md)
 ├── feedback/            # feedback inbox, FB files, retros (README there)
 ├── publish/             # rules for the public edition (private repo only)
-└── bin/                 # tools: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
+└── bin/                 # tools: dops-start, dops-feedback, dops-time.py, figma-comments.py, figma-channel.py, check-md.py, ddr-index.py,
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,

@@ -49,6 +49,7 @@ When a project template is filled for the first time, translate its headings and
 | Severity `0–4` | Schweregrad / Grad | all |
 | Review files `reviews/R<n>-findings.md`, `R<n>-comments.md/.json`, `L<n>-findings.md`, `R<n>.md`, key-screen rounds `K<n>.md`, `K<n>-comments.md` | `R<n>-befunde.md`, `R<n>-kommentare.md/.json` | critique, review, retro |
 | DDR frontmatter `area` · `affects` · `summary` · `supplements` · `supersedes` · `source`; markers `<!-- ddr-header:start/end -->` | `bereich` · `betrifft` · `kurz` · `ergaenzt` · `ersetzt` · `quelle`; `ddr-kopf` | `ddr-index.py` |
+| Env `DOPS_LIVE` (session keeps running, e.g. on a server with a comment channel); phrase "next phase" → `dops-start --in-session` | „nächste Phase“ | `dops-handoff` 8, project `AGENTS.md`, `bin/dops-start` |
 
 Not identifiers (free text in the document's language): STATUS phase status values, FB lifecycle states (`open` → `measure implemented (<version>)` → `effective` | `needs tightening`; German: `offen` → `Maßnahme umgesetzt (<Version>)` → `wirksam` | `nachschärfen`), triage modes in review logs.
 

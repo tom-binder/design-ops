@@ -1,8 +1,11 @@
 #!/usr/bin/env python3
 """design-ops: start the AI agent in the project folder – from any shell, on macOS and Linux (FB-011, FB-018).
 
-Usage: dops-start [project folder] [--tmux]      (default: current folder; normally called by start.command)
-  --tmux   own tmux session per project: opens it or returns to the running one (agent survives a closed window)
+Usage: dops-start [project folder] [--tmux | --in-session]      (default: current folder; normally called by start.command)
+  --tmux        own tmux session per project: opens it or returns to the running one (agent survives a closed window)
+  --in-session  next phase inside a session that keeps running (e.g. on a server, steered via Remote Control):
+                archives prompts/next.md and logs the start like a normal start, then prints the prompt for the
+                agent instead of starting one. The agent runs this on "next phase" / "nächste Phase".
 
 Tool: env DOPS_AGENT, else ~/.config/design-ops/agent (dops-config.py set agent …), else "claude".
   claude          Claude Code – the prompt is passed directly
@@ -18,7 +21,9 @@ MAX_ARG = 100_000   # Linux limits a single argument to 128 KiB
 
 ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
 ap.add_argument("project", nargs="?", default=".")
-ap.add_argument("--tmux", action="store_true")
+mode = ap.add_mutually_exclusive_group()
+mode.add_argument("--tmux", action="store_true")
+mode.add_argument("--in-session", action="store_true")
 opts = ap.parse_args()
 try:
     os.chdir(pathlib.Path(opts.project).expanduser())
@@ -108,6 +113,23 @@ def clipboard(text):
     return False
 
 
+def in_session():
+    """Next phase in a running agent session: same archive and time log as a start, prompt goes to stdout."""
+    done, prompt, title = take_prompt()
+    if not done:
+        say("No prompt in prompts/next.md – nothing to start. Ask the designer what comes next.",
+            "Kein Prompt in prompts/next.md – nichts zu starten. Frag den Designer, was als Nächstes kommt.")
+        return 1
+    if pathlib.Path("STATUS.md").is_file():
+        subprocess.run([sys.executable, str(BIN / "dops-time.py"), "start", title], stdout=subprocess.DEVNULL)
+    print(f"Prompt archived as {done}; start logged. Treat what follows as the designer's first prompt of a fresh session:")
+    print("-----")
+    print(prompt if len(prompt.encode("utf-8")) <= MAX_ARG else f"Read {done} completely and follow it.")
+    return 0
+
+
+if opts.in_session:
+    sys.exit(in_session())
 check_agent()
 if opts.tmux:
     into_tmux()

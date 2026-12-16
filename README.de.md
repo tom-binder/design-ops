@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.5.0 · **Stand:** 13.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.6.0 · **Stand:** 16.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 
@@ -148,9 +148,20 @@ design-ops hängt an keinem bestimmten KI-Werkzeug: Prozess, Wissen und Vorlagen
 | Browser (Screenshots) | Claude in Chrome, eingebauter Browser, Playwright | Browser-Agent von Antigravity | Playwright o. ä. |
 | Figma lesen/schreiben | Figma-MCP (`use_figma`) + Figma-Plugin-Skills | Figma-MCP-Server einrichten (`use_figma`) | Figma-MCP-Server |
 | Kommentare auf Code-Designs | **pinpoint** (`npm install -g github:tom-binder/pinpoint`, geprüft von `dops-doctor.py --only pinpoint`) – Proxy/Static-Server mit Browser-Overlay, CLI für Agenten | gleich | gleich (Node ≥ 18) |
+| Kommentare kommen live in der Session an | **Channels** (Research Preview): `bin/figma-channel.py` für Figma, `pinpoint channel` für Code-Designs – siehe unten | – (Abfrage mit `figma-comments.py` / `pinpoint list`) | – |
 
 **Voraussetzungen einrichten:** `bin/dops-doctor.py` prüft je Werkzeug Python, Git, die dops-Skills, den Figma-MCP-Server, Figma-Skills und das Figma-Token und richtet Fehlendes ein – eigene Skills ohne Rückfrage, MCP-Server/Plugins nach „j“ (Claude Code: `claude mcp add`/`claude plugin install`; Antigravity: `agy mcp add` bzw. Eintrag in `~/.gemini/config/mcp_config.json` mit Sicherung), Tokens nie automatisch. `start.command` ruft es beim Start auf (einmal je 24 h); Agenten fragen im Chat und rufen dann `--fix --only <id> --yes`.
 **Werkzeug wählen:** `DOPS_AGENT` (Umgebung) oder dauerhaft `python3 bin/dops-config.py set agent agy`; Standard `claude`.
+
+**Figma-Kommentare live (Claude-Code-Channel).** `bin/figma-channel.py` beobachtet die Kommentare einer Figma-Datei und schiebt sie in eine laufende Claude-Code-Session – kein `/loop`-Polling in der Session. Eine **Runde** geht raus, wenn die Designerin oder der Designer 5 Minuten nichts Neues kommentiert hat (`--settle`), oder sofort, wenn ein Kommentar oder eine Antwort **„claude los“** / „claude go“ sagt (`--trigger`). Eine **Antwort im Thread** kommt nach Sekunden an, so wird der Thread zum Chat. Rückmeldung in Figma: Reaktion **👀** = übernommen, **✅** = umgesetzt, **❓** = Rückfrage im Thread; Antworten des Agenten beginnen mit **🤖** (die ignoriert der Channel, er antwortet sich also nie selbst). Nur Kommentare von `--authors` kommen in der Session an: Sonst könnte jeder, der in der Datei kommentieren darf, den Agenten steuern. Nimm Figma-Nutzer-IDs, keine Anzeigenamen (einen Namen kann jeder übernehmen); der Standard `me` (Besitzer des Tokens) braucht das Token-Recht `current_user:read`, sonst lässt der Channel nichts durch und sagt, warum. Ein einzelnes „claude los“ ohne Neues bekommt trotzdem eine Antwort. Token: `FIGMA_PAT` oder die Datei `~/.config/design-ops/figma-pat` (chmod 600). Einrichtung im Projekt:
+
+```json
+{ "mcpServers": { "figma": { "command": "python3", "args": ["<DOPS_HOME>/bin/figma-channel.py", "--file-key", "<KEY>", "--authors", "<FIGMA_USER_ID>"] } } }
+```
+
+dann `claude --dangerously-load-development-channels server:figma` (eigene Channels laufen nur als Entwicklungs-Channel in einer interaktiven Session; Claude Code fragt bei jedem Start nach; mit `--remote-control "<projekt>"` zusätzlich vom Handy oder Browser steuerbar). Gleiches Muster für Code-Designs: `pinpoint channel`.
+
+**Dauer-Session (Server, Remote Control).** Läuft die Session dauerhaft – etwa auf einem Server mit Channel, gesteuert per Remote Control –, wird sie zwischen den Phasen nicht beendet: Jeder Neustart verlangt dort eine Bestätigung am Server. Stattdessen in der App `/clear`, dann „nächste Phase“ – der Agent ruft `bin/dops-start --in-session` auf, das wie `start.command` `prompts/next.md` archiviert und den Start in `zeit.log` einträgt, und arbeitet den Prompt ab. Die Umgebungsvariable `DOPS_LIVE=1` (im Startskript der Session) sagt `dops-handoff`, dass es diesen Weg statt „Session beenden“ empfiehlt.
 
 ## Sprache (seit 1.0.0)
 
@@ -183,7 +194,7 @@ design-ops/
 ├── CLAUDE.md            # importiert AGENTS.md (Claude Code)
 ├── start.command        # Doppelklick: KI-Agent im System-Repo (Prompt aus prompts/next.md)
 ├── feedback/            # Feedback-Eingang, FB-Dateien, Retros (README dort)
-└── bin/                 # Werkzeuge: dops-start, dops-feedback, dops-time.py, figma-comments.py, check-md.py, ddr-index.py,
+└── bin/                 # Werkzeuge: dops-start, dops-feedback, dops-time.py, figma-comments.py, figma-channel.py, check-md.py, ddr-index.py,
                          #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (veraltet), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,

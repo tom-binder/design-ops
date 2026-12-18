@@ -34,7 +34,7 @@
 | **7 Refinement – critique (`dops-critique`)** | **all `rubrics/*`** (b2b-patterns only with profile `business-app`; incl. component architecture, **flows**, **visual quality**), `house/principles.md` + profile, `house/anti-patterns.md` + profile anti-patterns; measurement scripts `bin/figma-visual-audit.js`, **`bin/figma-structure-audit.js`** |
 | 8 Presentation | **`rubrics/presentation.md`**, `rubrics/component-architecture.md` (rules 7–8), `house/principles.md` + profile; check script **`bin/figma-check-prototype.js`** |
 | 7 Refinement – implementation (`dops-review`) | affected rubric sections according to finding; the project's `reviews/regressions.md` |
-| Retro (`dops-retro`) | `feedback/*`, all review logs of the project; `bin/dops-time.py` (costs), `bin/rule-audit.py --projekt` (rule usage) |
+| Retro (`dops-retro`) | `feedback/*`, all review logs of the project; `bin/retro-data.py` (comments, rounds, stories – fixed metrics); `bin/dops-time.py` (costs), `bin/rule-audit.py --projekt` (rule usage) |
 
 ## Severity (for all rubrics)
 

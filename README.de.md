@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.6.1 · **Stand:** 18.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.7.0 · **Stand:** 18.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 
@@ -86,7 +86,7 @@ design-ops macht aus einem KI-Coding-Agenten (Claude Code, Antigravity …) eine
 
 **Zeiterfassung:** `dops-start` vermerkt den Session-Start in `zeit.log`, die Skills tragen am Ende Phase und die aktiven Minuten ein; `bin/dops-time.py --apply` schreibt „Ist h“ neben „Plan h“ in `STATUS.md`. Die Retro bewertet Kosten neben Qualität.
 
-**Feedback & Retro:** `feedback/README.md` – Notizen per `bin/dops-feedback` oder in Obsidian (`feedback/inbox.md`), Einarbeiten im System mit **`dops-improve`** (Doppelklick `start.command` in diesem Repo; Regeln in `AGENTS.md`), Retro am Projektende mit `dops-retro`; jede Maßnahme mit FB-ID im CHANGELOG, Wirksamkeit im nächsten Projekt geprüft.
+**Feedback & Retro:** `feedback/README.md` – Notizen per `bin/dops-feedback` oder in Obsidian (`feedback/inbox.md`), Einarbeiten im System mit **`dops-improve`** (Doppelklick `start.command` in diesem Repo; Regeln in `AGENTS.md`), Retro am Projektende mit `dops-retro`; jede Maßnahme mit FB-ID im CHANGELOG, Wirksamkeit im nächsten Projekt geprüft. Die Zahlen der Retro liefert `bin/retro-data.py`: Es führt Figma- und pinpoint-Kommentare, Stories, DDRs und Zeiten zu festen Kennzahlen zusammen (im ersten Anlauf passend, Runden je Thread, Ursachen). So lassen sich Projekte vergleichen und Maßnahmen prüfen. `dops-handoff` ergänzt je Session höchstens drei Beobachtungen, und nur, wenn es sich lohnt.
 
 **Refinement-Regeln:** Prüfer und Umsetzer sind getrennte Sessions (keine Selbstbewertung). Kommentar-Konvention: `reviews/README.md`. Wissensbasis: `knowledge/INDEX.md`. Max. zwei Runden vor dem Freeze, sofern das Abbruchkriterium erfüllt ist.
 
@@ -195,7 +195,7 @@ design-ops/
 ├── start.command        # Doppelklick: KI-Agent im System-Repo (Prompt aus prompts/next.md)
 ├── feedback/            # Feedback-Eingang, FB-Dateien, Retros (README dort)
 └── bin/                 # Werkzeuge: dops-start, dops-feedback, dops-time.py, figma-comments.py, figma-channel.py, check-md.py, ddr-index.py,
-                         #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
+                         #   rule-audit.py, retro-data.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (veraltet), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
                          #   dops-vendor.py (Systemkopie in Projekten: anlegen, aktualisieren, Status), dops-new.py (Logik von new-project.sh)

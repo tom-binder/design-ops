@@ -45,6 +45,7 @@ When a project template is filled for the first time, translate its headings and
 | Comment types per schema `pinpoint/1` (pinpoint repo `schema/SCHEMA.md`): `design` `content` `logic` `decision` `question` `bug` `a11y` `idea` `manual`; prefixes `D:` `C:` `L:` `E:` `?:` `B:` `A:` `I:` `M:` or the word, `!` = blocker | `[D]` …, German words `inhalt` `logik` `entscheidung` `frage` `fehler` `idee` `manuell` | `figma-comments.py`, `pinpoint` |
 | Comment status (pinpoint): `open` · `question` · `in_progress` · `implemented` · `resolved` (human only) | `offen` · `rückfrage` · `umgesetzt` · `erledigt` | `pinpoint` |
 | Code comment store `reviews/pinpoint.json` (+ `.md`) | – | `pinpoint`, review, critique |
+| Retro files `reviews/retro-causes.tsv` (codes `A`–`G`, pattern), `reviews/retro-notes.md` (`correction` · `detour` · `worked`), `reviews/retro-data.md`; block `<!-- retro-data:start v1 -->` with fixed metric keys (`first_pass_pct`, `cause_A_pct` …) | – | `retro-data.py`, `dops-retro`, `dops-handoff` |
 | Wireframe-kit text styles `Title` · `Heading` · `Body` · `Small` · `Label` | `Titel` · `Überschrift` · `Text` · `Klein` | wireframe kit, moodboard |
 | Severity `0–4` | Schweregrad / Grad | all |
 | Review files `reviews/R<n>-findings.md`, `R<n>-comments.md/.json`, `L<n>-findings.md`, `R<n>.md`, key-screen rounds `K<n>.md`, `K<n>-comments.md` | `R<n>-befunde.md`, `R<n>-kommentare.md/.json` | critique, review, retro |

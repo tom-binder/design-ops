@@ -2,9 +2,15 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.7.0 – 18.12.2026
+Basis: **FB-021** (18.12.2026).
+- **Repeatable retro numbers** (FB-021.1): new `bin/retro-data.py` merges Figma and pinpoint comments, stories, DDRs and `zeit.log` into a fixed set of metrics (right first time, rounds per thread, causes A–G, repeat offenders, hot spots). Causes are assigned once in `reviews/retro-causes.tsv` and reused, so a second run gives the same numbers; `--compare` puts an earlier retro next to it. `dops-retro` steps 2–6 use it instead of counting by hand.
+- **Observations from the sessions** (FB-021.1): `dops-handoff` appends at most three lines to `reviews/retro-notes.md`, only if the chat shows something worth keeping; raw chat logs are not searched.
+- Checked against RETRO-001: same 111 designer and 16 AI threads, 29 DDRs.
+
 ## 1.6.1 – 18.12.2026
 Basis: feedback inbox 18.12.2026 (assessment on publishing design-ops).
-- **Internal notes stay private:** new folder `docs/internal/` for notes with project, client or person names; `bin/dops-export-public.py` excludes it from the public edition, so the denylist check no longer stops the export. First note: `docs/internal/veroeffentlichung-einschaetzung.md`.
+- **Internal notes stay private:** new folder `docs/internal/` for notes with project, client or person names; `bin/dops-export-public.py` excludes it from the public edition, so the denylist check no longer stops the export. First note: `docs/internal/veroeffentlichung-einschaetzung.md`; `publish/README.md` lists the folder.
 
 ## 1.6.0 – 16.12.2026
 Basis: **FB-020** (15.–16.12.2026).

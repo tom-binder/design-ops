@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.6.1 · **Updated:** 18.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.7.0 · **Updated:** 18.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 
@@ -86,7 +86,7 @@ design-ops turns an AI coding agent (Claude Code, Antigravity …) into a design
 
 **Time tracking:** `dops-start` records the session start in `zeit.log`, the skills add the phase and the designer's active minutes at the end; `bin/dops-time.py --apply` writes "Actual h" next to "Plan h" in `STATUS.md`. The retro weighs cost alongside quality.
 
-**Feedback & retro:** `feedback/README.md` – notes via `bin/dops-feedback` or in Obsidian (`feedback/inbox.md`), processed in the system with **`dops-improve`** (double-click `start.command` in this repo; rules in `AGENTS.md`), retro at project end with `dops-retro`; every measure with an FB ID in the CHANGELOG, effectiveness checked in the next project.
+**Feedback & retro:** `feedback/README.md` – notes via `bin/dops-feedback` or in Obsidian (`feedback/inbox.md`), processed in the system with **`dops-improve`** (double-click `start.command` in this repo; rules in `AGENTS.md`), retro at project end with `dops-retro`; every measure with an FB ID in the CHANGELOG, effectiveness checked in the next project. Retro numbers come from `bin/retro-data.py`: it merges Figma and pinpoint comments, stories, DDRs and times into a fixed set of metrics (right first time, rounds per thread, causes), so projects can be compared and measures checked. `dops-handoff` adds up to three observations per session, only if they are worth it.
 
 **Refinement rules:** Reviewer and implementer are separate sessions (no self-assessment). Comment convention: `reviews/README.md`. Knowledge base: `knowledge/INDEX.md`. At most two rounds before the freeze, provided the exit criterion is met.
 
@@ -196,7 +196,7 @@ design-ops/
 ├── feedback/            # feedback inbox, FB files, retros (README there)
 ├── publish/             # rules for the public edition (private repo only)
 └── bin/                 # tools: dops-start, dops-feedback, dops-time.py, figma-comments.py, figma-channel.py, check-md.py, ddr-index.py,
-                         #   rule-audit.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
+                         #   rule-audit.py, retro-data.py, state-matrix.py, figma-visual-audit.js, figma-structure-audit.js,
                          #   figma-check-prototype.js, figma-state-coverage.js, figma-wireframe-kit.js, figma-moodboard.js,
                          #   figma-save-version.js (deprecated), refs-check.py, dops-doctor.py, dops-config.py, dops_i18n.py, dops-export-public.py,
                          #   dops-vendor.py (system copy in projects: install, update, status), dops-new.py (logic of new-project.sh)

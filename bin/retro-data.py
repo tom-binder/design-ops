@@ -12,8 +12,10 @@ Reads:   reviews/pinpoint.json, reviews/*-comments*.json (German alias *-komment
          docs/decisions/DDR-*.md, zeit.log (via dops-time.py), reviews/retro-notes.md (written by dops-handoff).
 Causes:  reviews/retro-causes.tsv – thread id <TAB> code A–G <TAB> pattern <TAB> short text. The agent fills code and
          pattern once (same pattern slug = same error class); a later run reuses them, so the numbers stay stable.
-Round:   one delivery by the AI ("Umgesetzt …", "Implemented …", "✓ …"). Several deliveries without a designer reply in
-         between count once. Figma replies all carry the designer's name, so there only marked replies count as AI.
+Round:   one delivery by the AI; everything it writes between two designer replies counts once.
+         pinpoint knows author and status: a stretch counts unless it only announces or asks; the last one always counts
+         if the thread is implemented/resolved. Threads of type question need a marked delivery ("Umgesetzt", "✓" …).
+         Figma replies all carry the designer's name, so there only marked replies count.
 First pass: delivered threads that needed exactly one round.
 """
 import argparse, collections, csv, datetime as dt, json, os, pathlib, re, statistics, subprocess, sys
@@ -39,7 +41,8 @@ CODES = {"A": t("execution error", "Ausführungsfehler"), "B": t("component API"
          "C": t("missing states / edge cases", "fehlende Zustände / Edge Cases"), "D": t("design judgement", "Designurteil"),
          "E": t("content, wording, data", "Content, Wording, Daten"), "F": t("presentation", "Präsentation"),
          "G": t("concept / logic", "Konzept / Logik")}
-DONE = re.compile(r"(?im)(?:^\W*(?:umgesetzt|erledigt|implemented|done)\b|\b(?:umgesetzt|implemented)\s*[–—-]\s*(?:bitte|please)\b)")
+DONE = re.compile(r"(?im)(?:^\W*(?:umgesetzt|erledigt|implemented|done)\b|(?<!nicht )(?<!not )\b(?:umgesetzt|implemented)\s*(?:\([^)]*\)\s*)?[–—:-])")
+ANNOUNCE = re.compile(r"(?i)^\W*(?:ich|verstanden|schaue|zuerst|gute idee|i|i'll|understood|let me|looking|first)\b")
 AI_MARK = re.compile(r"^\s*(?:✓|↷|✗|🤖|\[(?:AI|KI)-)")
 STORY_DONE = ("done", "accepted", "fertig", "erledigt", "umgesetzt", "abgenommen")
 DATES = ("%d.%m.%Y %H:%M", "%Y-%m-%d %H:%M", "%d/%m/%Y %H:%M", "%d-%m-%Y %H:%M")
@@ -68,7 +71,7 @@ def name(x):   # Figma and pinpoint both count from #1, so the source is part of
 def from_pinpoint(c):
     g = c.get("target") or {}
     where = g.get("section") or g.get("label") or (g.get("textSnippet") or "")[:40] or g.get("route") or "?"
-    return {"id": c["id"], "no": c.get("number"), "source": "pinpoint", "ai": c.get("origin") == "ai", "type": c.get("type") or "none",
+    return {"id": c["id"], "no": c.get("number"), "source": "pinpoint", "status": c.get("status"), "ai": c.get("origin") == "ai", "type": c.get("type") or "none",
             "blocker": bool(c.get("blocker")), "text": c.get("text", ""), "where": where, "created": when(c.get("createdAt")),
             "replies": [{"ai": r.get("origin") == "ai", "text": r.get("text", ""), "at": when(r.get("createdAt"))} for r in c.get("replies") or []]}
 
@@ -101,13 +104,21 @@ for p in sorted({*REVIEWS.glob("pinpoint.json"), *REVIEWS.glob("*-comments*.json
             threads[x["id"]] = x
 
 for x in threads.values():
-    rounds, waiting, last = 0, True, None
+    stretches, rounds, last = [[]], 0, None   # AI replies between two designer replies
     for r in x["replies"]:
-        if not r["ai"]:
-            waiting = True
-        elif DONE.search(r["text"]) or r["text"].lstrip().startswith("✓"):
-            rounds += waiting
-            waiting, last = False, r["at"]
+        if r["ai"]:
+            stretches[-1].append(r)
+        else:
+            stretches.append([])
+    stretches = [s for s in stretches if s]
+    for s in stretches:
+        hits = [r for r in s if DONE.search(r["text"]) or r["text"].lstrip().startswith("✓")]
+        if not hits and x["source"] == "pinpoint" and x["type"] != "question":
+            hits = [r for r in s if "?" not in r["text"] and not ANNOUNCE.match(r["text"])]
+            if not hits and s is stretches[-1] and x["status"] in ("implemented", "resolved"):
+                hits = s
+        if hits:
+            rounds, last = rounds + 1, hits[-1]["at"]
     x["rounds"] = rounds
     x["minutes"] = int((last - x["created"]).total_seconds() // 60) if last and x["created"] else None
     x["refs"] = sorted(set(re.findall(r"\b(?:US-\d+\.\d+|DDR-\d+|S\d\d|SC-\d+)\b", " ".join([x["where"], x["text"], *(r["text"] for r in x["replies"])]))))
@@ -264,8 +275,8 @@ if NOTES.exists():
     if notes:
         o += ["## " + t("Notes from the sessions", "Notizen aus den Sessions"), "", *notes, ""]
 if designer and len(done) < 0.8 * len(designer):
-    o += [t(f"> Rounds and first pass rest on {len(done)} of {len(designer)} threads; the others show no marked delivery (export made before the replies, or a question).",
-            f"> Runden und erster Anlauf beruhen auf {len(done)} von {len(designer)} Threads; die übrigen zeigen keine markierte Umsetzung (Export vor den Antworten gezogen, oder eine Frage)."), ""]
+    o += [t(f"> Rounds and first pass rest on {len(done)} of {len(designer)} threads; the others show no recognisable delivery (export made before the replies, or a question).",
+            f"> Runden und erster Anlauf beruhen auf {len(done)} von {len(designer)} Threads; die übrigen zeigen keine erkennbare Umsetzung (Export vor den Antworten gezogen, oder eine Frage)."), ""]
 missing = len(designer) - len(coded)
 if missing:
     o += [t(f"> {missing} threads without a cause: `--init`, then fill in the code in `{CAUSES}`.",

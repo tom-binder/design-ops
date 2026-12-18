@@ -3,7 +3,7 @@
 AI-assisted system for developing digital product designs.
 Phase model following Matt Pocock's pattern: interview → specification → vertical slices → fresh execution sessions → handoff documents.
 
-**Version:** 1.7.0 · **Updated:** 18.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
+**Version:** 1.7.1 · **Updated:** 18.12.2026 · **Owner:** Tom Binder · **Language:** English (German edition: `README.de.md`)
 
 ![Phase model: Discover, Direction, Build, Refine, Present – with handoffs between sessions and three fidelity paths](docs/images/phases.png)
 

@@ -2,6 +2,10 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.7.1 – 18.12.2026
+Basis: **FB-021.1** (found when updating the first project).
+- **Fix: rounds were undercounted for pinpoint comments.** `bin/retro-data.py` recognised a delivery only by words such as "Umgesetzt"; it now uses the author and status pinpoint stores. Figma comments still need a marked reply.
+
 ## 1.7.0 – 18.12.2026
 Basis: **FB-021** (18.12.2026).
 - **Repeatable retro numbers** (FB-021.1): new `bin/retro-data.py` merges Figma and pinpoint comments, stories, DDRs and `zeit.log` into a fixed set of metrics (right first time, rounds per thread, causes A–G, repeat offenders, hot spots). Causes are assigned once in `reviews/retro-causes.tsv` and reused, so a second run gives the same numbers; `--compare` puts an earlier retro next to it. `dops-retro` steps 2–6 use it instead of counting by hand.

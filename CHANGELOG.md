@@ -2,6 +2,10 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.6.1 – 18.12.2026
+Basis: feedback inbox 18.12.2026 (assessment on publishing design-ops).
+- **Internal notes stay private:** new folder `docs/internal/` for notes with project, client or person names; `bin/dops-export-public.py` excludes it from the public edition, so the denylist check no longer stops the export. First note: `docs/internal/veroeffentlichung-einschaetzung.md`.
+
 ## 1.6.0 – 16.12.2026
 Basis: **FB-020** (15.–16.12.2026).
 - **Figma comments live in the session** (FB-020.1) (`bin/figma-channel.py`, Claude Code channel, research preview): pushes a round after 5 minutes of quiet or at once on "claude los", designer replies within seconds; feedback in Figma with 👀 / ✅ / ❓ reactions and 🤖 replies; tools `figma_list`, `figma_reply`. Replaces the `/loop` polling of `figma-comments.py` where a live session runs. Token also from `~/.config/design-ops/figma-pat`. Only comments of `--authors` (Figma user ids; default: the token's owner) reach the session – fail closed if unknown (FB-020.2). A lone "claude los" with nothing new still gets an answer.

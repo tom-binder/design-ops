@@ -16,7 +16,7 @@ from dops_i18n import t
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 PUB = ROOT / "publish"
 EXCLUDE = [r"^publish/", r"__pycache__/", r"\.pyc$", r"^CHANGELOG\.md$", r"^feedback/FB-", r"^feedback/RETRO-", r"^feedback/inbox\.md$",
-           r"^prompts/done/.+\.md$", r"^\.obsidian/"]
+           r"^prompts/done/.+\.md$", r"^\.obsidian/", r"^docs/internal/"]
 FIRST_PUBLIC = "1.0.0"
 
 args = sys.argv[1:]

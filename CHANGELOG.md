@@ -2,6 +2,10 @@
 
 Public edition; FB-IDs refer to the maintainer's feedback log.
 
+## 1.7.2 – 18.12.2026
+Basis: **FB-022** (18.12.2026).
+- **Options are no notes** (FB-022.1): `bin/dops-feedback` answers `--help` with the usage and rejects unknown options instead of writing them to the inbox. Taken over from an uncommitted change on the server.
+
 ## 1.7.1 – 18.12.2026
 Basis: **FB-021.1** (found when updating the first project).
 - **Fix: rounds were undercounted for pinpoint comments.** `bin/retro-data.py` recognised a delivery only by words such as "Umgesetzt"; it now uses the author and status pinpoint stores. Figma comments still need a marked reply.

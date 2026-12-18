@@ -3,7 +3,7 @@
 KI-gestütztes System zur Entwicklung digitaler Produkt-Designs.
 Phasenmodell nach dem Muster von Matt Pocock: Interview → Spezifikation → vertikale Slices → frische Ausführungs-Sessions → Handoff-Dokumente.
 
-**Version:** 1.7.1 · **Stand:** 18.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
+**Version:** 1.7.2 · **Stand:** 18.12.2026 · **Owner:** Tom Binder · **Sprache:** Deutsch (englische Fassung: `README.md`)
 
 ![Phasenmodell: Discover, Direction, Build, Refine, Present – mit Handoffs zwischen den Sessions und drei Fidelity-Pfaden](docs/images/phases.png)
 

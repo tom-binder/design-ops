@@ -9,9 +9,14 @@ from dops_i18n import CHAT_DE
 
 ROOT = pathlib.Path(__file__).resolve().parent.parent
 msg = lambda en, de: print(de if CHAT_DE else en)
-note = " ".join(sys.argv[1:]).strip()
+args = sys.argv[1:]
+if args and args[0] in ("-h", "--help"):
+    msg('Usage: dops-feedback "note"', 'Nutzung: dops-feedback "Notiz"'); sys.exit(0)
+note = " ".join(args).strip()
 if not note:
     msg('Usage: dops-feedback "note"', 'Nutzung: dops-feedback "Notiz"'); sys.exit(1)
+if note.startswith("-"):   # an option, not a note – do not write it to the inbox
+    msg(f'Unknown option {args[0]}. Usage: dops-feedback "note"', f'Unbekannte Option {args[0]}. Nutzung: dops-feedback "Notiz"'); sys.exit(2)
 r = subprocess.run(["git", "rev-parse", "--show-toplevel"], capture_output=True, text=True)
 vendored = (ROOT / "vendor.json").exists()
 project = ROOT.parent.name if vendored else (pathlib.Path(r.stdout.strip()).name if r.returncode == 0 else "–")
